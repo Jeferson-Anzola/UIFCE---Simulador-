@@ -17,6 +17,7 @@ import { resolver as resolverAKO } from './modelos/akOptimo';
 import { capitalEnF, capitalEstacionario, caso, resolverRomer } from './modelos/romer86';
 import { SIM as SIM_SOLOW } from './simuladores/solow';
 import { teoria } from './teoria';
+import * as R from './modelos/ramsey';
 
 describe('Solow (movido de Macro 2)', () => {
   const p = { A: 1, alpha: 0.5, s: 0.3, delta: 0.08, n: 0.05, g: 0.02 };
@@ -183,5 +184,77 @@ describe('Frankel y Romer (1986)', () => {
   });
   it('sin solución acotada (A·L^(1−α) − δ ≤ γ*) se avisa', () => {
     expect(() => resolverRomer({ ...r, theta: 0.5, L: 3, A: 0.4 })).toThrow(/acotada/);
+  });
+});
+
+describe('Ramsey-Cass-Koopmans', () => {
+  const p = { A: 1, alpha: 0.5, delta: 0.05, n: 0.01, rho: 0.05, theta: 2, x: 0 };
+  it('ejercicio de la ficha: k* = 25, y* = 5, c* = 3.5, r* = 0.05 y s* = 0.3', () => {
+    const r = R.estadoEstacionario(p);
+    expect(r.k).toBeCloseTo(25, 10);
+    expect(r.y).toBeCloseTo(5, 10);
+    expect(r.c).toBeCloseTo(3.5, 10);
+    expect(r.r).toBeCloseTo(0.05, 12);
+    expect(r.s).toBeCloseTo(0.3, 12);
+  });
+  it('regla de oro modificada: k* < k oro = (αA/(n + δ))^(1/(1−α)) y c* < c oro', () => {
+    const r = R.estadoEstacionario(p);
+    expect(r.kOro).toBeCloseTo(Math.pow(0.5 / 0.06, 2), 9);
+    expect(r.k).toBeLessThan(r.kOro);
+    expect(r.c).toBeLessThan(r.cOro);
+  });
+  it('con progreso técnico: k̂* = 25, ĉ* = 3.25, r* = ρ + θx y s* = α(x + n + δ)/(δ + ρ + θx)', () => {
+    const q = { ...p, rho: 0.03, x: 0.01 };
+    const r = R.estadoEstacionario(q);
+    expect(r.k).toBeCloseTo(25, 10);
+    expect(r.c).toBeCloseTo(3.25, 10);
+    expect(r.r).toBeCloseTo(q.rho + q.theta * q.x, 12);
+    for (const v of [q, { ...q, theta: 1.2, x: 0.03 }, { ...q, alpha: 0.3, A: 1.4 }]) {
+      const e = R.estadoEstacionario(v);
+      expect(e.s).toBeCloseTo(
+        (v.alpha * (v.x + v.n + v.delta)) / (v.delta + v.rho + v.theta * v.x),
+        12,
+      );
+    }
+  });
+  it('transversalidad: ρ − n ≤ (1 − θ)·x da un error claro', () => {
+    expect(() => R.estadoEstacionario({ ...p, rho: 0.01, n: 0.01, theta: 0.5, x: 0.03 })).toThrow(
+      /transversalidad/,
+    );
+    expect(() => R.estadoEstacionario({ ...p, rho: 0.01, n: 0.01 })).toThrow(/transversalidad/);
+  });
+  it('senda de silla: creciente, bajo la joroba si k < k* y sobre ella si k > k*; pendiente en E* = la del vector propio', () => {
+    const r = R.estadoEstacionario(p);
+    const s = R.sendaSilla(p, 1, 60);
+    for (let i = 1; i < s.k.length; i++) expect(s.c[i]).toBeGreaterThan(s.c[i - 1]);
+    expect(R.kPunto(p, 10, R.consumoSilla(s, 10)!)).toBeGreaterThan(0);
+    expect(R.kPunto(p, 45, R.consumoSilla(s, 45)!)).toBeLessThan(0);
+    const h = 0.01;
+    const pend = (R.consumoSilla(s, r.k + h)! - R.consumoSilla(s, r.k - h)!) / (2 * h);
+    expect(pend).toBeCloseTo(r.pendiente, 4);
+  });
+  it('caso exacto θ = 1/s*: la silla es c = (1 − s*)·f(k) y la tasa de ahorro no cambia en la transición', () => {
+    const q = { ...p, theta: 1 / 0.3 };
+    const r = R.estadoEstacionario(q);
+    expect(r.s).toBeCloseTo(0.3, 12);
+    const s = R.sendaSilla(q, 2, 60);
+    for (const k of [3, 8, 15, 40, 55])
+      expect(R.consumoSilla(s, k)! / ((1 - r.s) * R.produccion(q, k))).toBeCloseTo(1, 5);
+    for (const pt of R.transicion(q, 5, 80, 81)) expect(pt.s).toBeCloseTo(0.3, 5);
+  });
+  it('regla del ahorro: s* < 1/θ ⇒ s baja durante la transición desde abajo; s* > 1/θ ⇒ sube', () => {
+    const baja = R.transicion(p, 12.5, 60, 3);
+    expect(baja[0].s).toBeGreaterThan(baja[2].s);
+    const sube = R.transicion({ ...p, theta: 5 }, 12.5, 60, 3);
+    expect(sube[0].s).toBeLessThan(sube[2].s);
+  });
+  it('transición: converge a k* a la velocidad λ de la linealización', () => {
+    const r = R.estadoEstacionario(p);
+    const tr = R.transicion(p, 12.5, 200, 201);
+    expect(r.k - tr[200].k).toBeGreaterThan(0); // llega desde abajo, sin pasarse
+    expect(r.k - tr[200].k).toBeLessThan(0.01);
+    const ratio = (tr[150].k - r.k) / (tr[140].k - r.k);
+    expect(Math.log(ratio) / 10).toBeCloseTo(r.lambda, 3);
+    expect(Math.log(2) / -r.lambda).toBeCloseTo(r.vidaMedia, 12);
   });
 });

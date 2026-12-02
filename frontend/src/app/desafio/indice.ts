@@ -45,6 +45,9 @@ export const MODELOS_CON_RETOS: ReadonlySet<string> = new Set([
   'macro3/ak',
   'macro3/ak-tecnologia',
   'macro3/romer86',
+  'macro3/ramsey',
+  'macro3/ramsey-tecnologia',
 ]);
 
-export const hayDesafio = (materia: string, sim: string): boolean => MODELOS_CON_RETOS.has(`${materia}/${sim}`);
+export const hayDesafio = (materia: string, sim: string): boolean =>
+  MODELOS_CON_RETOS.has(`${materia}/${sim}`);

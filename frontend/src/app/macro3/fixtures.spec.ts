@@ -15,6 +15,12 @@ import {
 import { capitalEn as kAK, estadoEstacionario as ssAK, tasaProducto } from './modelos/ak';
 import { resolver as resolverAKO } from './modelos/akOptimo';
 import { capitalEnF, capitalEstacionario, resolverRomer } from './modelos/romer86';
+import {
+  estadoEstacionario as ssRamsey,
+  sendaSilla,
+  consumoSilla,
+  transicion,
+} from './modelos/ramsey';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Caso = { p: any; esperado: any };
@@ -83,5 +89,24 @@ describe('fixtures independientes · Frankel y Romer (1986)', () => {
       cerca(r.rPlan, e.rPlan, 1e-7, 'r planificador');
       cerca(r.gMercado, e.gMercado, 1e-7, 'γ mercado');
       cerca(r.gPlan, e.gPlan, 1e-7, 'γ planificador');
+    });
+});
+
+describe('fixtures independientes · Ramsey (disparo sobre el sistema completo)', () => {
+  for (const [i, { p, esperado: e }] of F['ramsey'].entries())
+    it(`caso ${i}: k*, c*, s*, r*, regla de oro, raíz estable, salto del consumo y transición`, () => {
+      const r = ssRamsey(p);
+      cerca(r.k, e.k, 1e-10, 'k*');
+      cerca(r.c, e.c, 1e-10, 'c*');
+      cerca(r.s, e.s, 1e-10, 's*');
+      cerca(r.r, e.r, 1e-10, 'r*');
+      cerca(r.kOro, e.kOro, 1e-9, 'k oro');
+      cerca(r.lambda, e.lambda, 1e-6, 'λ estable');
+      // La senda de silla (integración hacia atrás + interpolación) frente al disparo hacia adelante.
+      const senda = sendaSilla(p, e.k0 * 0.5, Math.max(e.k0, r.k) * 1.5);
+      cerca(consumoSilla(senda, e.k0)!, e.c0, 2e-5, 'c₀ sobre la silla');
+      const tr = transicion(p, e.k0, 25, 101);
+      cerca(tr[40].k, e.kT10, 1e-4, 'k(10)');
+      cerca(tr[100].k, e.kT25, 1e-4, 'k(25)');
     });
 });

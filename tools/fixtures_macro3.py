@@ -126,6 +126,56 @@ def romer86(p):
     return {"rMercado": rm, "rPlan": rp, "gMercado": (rm - rho) / th, "gPlan": (rp - rho) / th}
 
 
+# ---------------------------------------------------------------- Ramsey (con y sin progreso técnico)
+def ramsey(p):
+    """Disparo sobre el sistema (k, c) completo: busca c₀ tal que la senda no cruce k̇ = 0 ni ċ = 0 de más."""
+    A, a, d, n, rho, th, x = p["A"], p["alpha"], p["delta"], p["n"], p["rho"], p["theta"], p["x"]
+    f = lambda k: A * k ** a
+    fp = lambda k: a * A * k ** (a - 1)
+    rep = x + n + d
+    kss = brentq(lambda k: fp(k) - d - rho - th * x, 1e-9, 1e9, xtol=1e-14, rtol=1e-15)
+    css = f(kss) - rep * kss
+    koro = brentq(lambda k: fp(k) - rep, 1e-9, 1e12, xtol=1e-14, rtol=1e-15)
+    sis = lambda t, y: [f(y[0]) - y[1] - rep * y[0], y[1] * (fp(y[0]) - d - rho - th * x) / th]
+
+    def clase(c0, k0):
+        # +1: consumo demasiado alto (k̇ < 0 con k < k*); −1: demasiado bajo (k̇ > 0 con k > k*).
+        alto = lambda t, y: (f(y[0]) - y[1] - rep * y[0]) if y[0] < kss else 1.0
+        bajo = lambda t, y: -(f(y[0]) - y[1] - rep * y[0]) if y[0] > kss else 1.0
+        alto.terminal = bajo.terminal = True
+        alto.direction = bajo.direction = -1
+        sol = solve_ivp(sis, (0, 3000), [k0, c0], events=[alto, bajo], rtol=1e-12, atol=1e-14, method="DOP853")
+        if sol.t_events[0].size:
+            return 1
+        if sol.t_events[1].size:
+            return -1
+        return 1 if sol.y[0, -1] < kss else -1
+
+    def c0de(k0):
+        lo, hi = 1e-12, f(k0) * 1.0
+        for _ in range(70):
+            m = (lo + hi) / 2
+            if clase(m, k0) == 1:
+                hi = m
+            else:
+                lo = m
+        return (lo + hi) / 2
+
+    k0 = p["k0rel"] * kss
+    c0 = c0de(k0)
+    sol = solve_ivp(sis, (0, 25), [k0, c0], dense_output=True, rtol=1e-12, atol=1e-14, method="DOP853")
+    # Raíz estable por diferencias finitas del jacobiano.
+    h = 1e-6
+    J = np.array([[(sis(0, [kss + h, css])[i] - sis(0, [kss - h, css])[i]) / (2 * h),
+                   (sis(0, [kss, css + h])[i] - sis(0, [kss, css - h])[i]) / (2 * h)] for i in range(2)])
+    lam = min(np.linalg.eigvals(J).real)
+    return {
+        "k": kss, "c": css, "y": f(kss), "s": 1 - css / f(kss), "r": fp(kss) - d, "kOro": koro,
+        "lambda": float(lam), "k0": k0, "c0": c0,
+        "kT10": float(sol.sol(10.0)[0]), "kT25": float(sol.sol(25.0)[0]),
+    }
+
+
 CASOS = {
     "solow": [
         {"A": 1, "alpha": 0.5, "s": 0.3, "delta": 0.08, "n": 0.05, "g": 0.02},
@@ -156,9 +206,15 @@ CASOS = {
         {"A": 0.15, "alpha": 0.4, "L": 2, "delta": 0.02, "rho": 0.02, "theta": 2, "sigma": 1.5},
         {"A": 0.3, "alpha": 0.6, "L": 0.5, "delta": 0.05, "rho": 0.03, "theta": 3, "sigma": 0.2},
     ],
+    "ramsey": [
+        {"A": 1, "alpha": 0.5, "delta": 0.05, "n": 0.01, "rho": 0.05, "theta": 2, "x": 0, "k0rel": 0.5},
+        {"A": 1, "alpha": 0.5, "delta": 0.05, "n": 0.01, "rho": 0.03, "theta": 2, "x": 0.01, "k0rel": 0.5},
+        {"A": 1.5, "alpha": 0.3, "delta": 0.04, "n": 0.02, "rho": 0.04, "theta": 1, "x": 0.02, "k0rel": 1.6},
+        {"A": 0.8, "alpha": 0.4, "delta": 0.08, "n": 0.0, "rho": 0.02, "theta": 0.6, "x": 0.03, "k0rel": 0.2},
+    ],
 }
 
-FUNCIONES = {"solow": solow, "ak": ak, "akOptimo": ak_optimo, "frankel": frankel, "romer86": romer86}
+FUNCIONES = {"solow": solow, "ak": ak, "akOptimo": ak_optimo, "frankel": frankel, "romer86": romer86, "ramsey": ramsey}
 
 
 def main():

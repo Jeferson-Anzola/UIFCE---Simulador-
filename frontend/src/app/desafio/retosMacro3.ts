@@ -21,10 +21,13 @@ import { escenarios as escSolow } from '../macro3/simuladores/solow';
 import { pais } from '../macro3/simuladores/ak';
 import { escenarios as escAKT } from '../macro3/simuladores/ak-tecnologia';
 import { frankel, romer } from '../macro3/simuladores/romer86';
+import { estadoEstacionario as ssRamsey } from '../macro3/modelos/ramsey';
+import { escenariosRamsey } from '../macro3/simuladores/_ramsey';
 import { Reto } from './motor';
 
 const solow = (p: Params) => estadoEstacionario(escSolow(p as any)[1]);
 const akt = (p: Params) => resolverAKT(escAKT(p as any)[1]);
+const ramsey = (p: Params) => ssRamsey(escenariosRamsey(p)[1]);
 const brechaAK = (p: Params): number => {
   const q = p as any;
   const a = trayAK(pais(q, 1), 1, q.T, 2);
@@ -298,5 +301,173 @@ export const RETOS_MACRO3: Reto[] = [
     explicacion:
       'El crecimiento de largo plazo solo es positivo y finito si α + η = 1 (η = 0.6): entonces Y = A·K y g = s·A − δ. Para g = 0.03 con A = 0.5 y δ = 0.05 hace falta s = 0.16.',
     pista: 'Primero busca el caso de rendimientos sociales constantes (α + η = 1); luego ajusta s.',
+  },
+  // ---------------------------------------------------------------- Ramsey
+  {
+    id: 'm3-ram-1',
+    materia: 'macro3',
+    sim: 'ramsey',
+    dificultad: 'Básico',
+    titulo: 'La regla de oro modificada',
+    enunciado:
+      'Hoy k* = 25. Cambia la tasa de descuento ρ para que el capital de estado estacionario sea k* = 44.44.',
+    inicial: {},
+    controles: ['rho'],
+    objetivos: [
+      {
+        etiqueta: 'Capital de estado estacionario k*',
+        meta: 400 / 9,
+        decimales: 2,
+        medir: (p) => ramsey(p).k,
+        zona: { eje: 'x', panel: '' },
+      },
+    ],
+    solucion: { rho: 0.025 },
+    explicacion:
+      'En el estado estacionario f′(k*) = δ + ρ, es decir 0.5·k*^(−0.5) = 0.05 + ρ. Para k* = 400/9 hace falta f′ = 0.075, así que ρ = 0.025: hogares más pacientes acumulan más capital.',
+    pista: 'Baja ρ: la recta vertical ċ = 0 se mueve a la derecha.',
+  },
+  {
+    id: 'm3-ram-2',
+    materia: 'macro3',
+    sim: 'ramsey',
+    dificultad: 'Intermedio',
+    titulo: 'Más población, mismo capital',
+    enunciado:
+      'Desde el estado estacionario, aplica un cambio en el crecimiento de la población Δn que lleve el consumo de largo plazo a c* = 3 sin mover k* = 25.',
+    inicial: { escenario: 'choque', choque: 'manual' },
+    controles: ['dn'],
+    objetivos: [
+      {
+        etiqueta: 'Consumo de estado estacionario c*',
+        meta: 3,
+        decimales: 3,
+        medir: (p) => ramsey(p).c,
+        zona: { eje: 'y', panel: '' },
+      },
+      {
+        etiqueta: 'Capital de estado estacionario k*',
+        meta: 25,
+        decimales: 2,
+        medir: (p) => ramsey(p).k,
+        zona: { eje: 'x', panel: '' },
+      },
+    ],
+    solucion: { dn: 0.02 },
+    explicacion:
+      'k* solo depende de δ + ρ (f′(k*) = δ + ρ), así que n no lo mueve. Pero c* = f(k*) − (n + δ)·k* = 5 − (n + δ)·25: para c* = 3 hace falta n + δ = 0.08, es decir Δn = +0.02, y la joroba k̇ = 0 baja con la silla.',
+    pista: 'Mira el panel A: la recta ċ = 0 no se mueve; la joroba sí.',
+  },
+  {
+    id: 'm3-ram-3',
+    materia: 'macro3',
+    sim: 'ramsey',
+    dificultad: 'Avanzado',
+    titulo: 'Ahorro constante: Ramsey se vuelve Solow',
+    enunciado:
+      'Con θ = 2.5, ajusta ρ y δ para que k* siga en 25 y la tasa de ahorro sea la misma en toda la transición (s* = 1/θ = 0.4).',
+    inicial: { theta: 2.5 },
+    controles: ['rho', 'delta'],
+    objetivos: [
+      {
+        etiqueta: 'Tasa de ahorro s*',
+        meta: 0.4,
+        decimales: 3,
+        medir: (p) => ramsey(p).s,
+        zona: { eje: 'y', panel: '3' },
+      },
+      {
+        etiqueta: 'Capital de estado estacionario k*',
+        meta: 25,
+        decimales: 2,
+        medir: (p) => ramsey(p).k,
+        zona: { eje: 'x', panel: '' },
+      },
+    ],
+    solucion: { rho: 0.03, delta: 0.07 },
+    explicacion:
+      'Con Cobb-Douglas la tasa de ahorro es constante en la transición cuando s* = 1/θ. k* = 25 exige δ + ρ = 0.1, y s* = α(n + δ)/(δ + ρ) = 0.5·(0.01 + δ)/0.1 = 0.4 exige δ = 0.07; por tanto ρ = 0.03. Mira el panel C: s(t) queda plana.',
+    pista:
+      'Primero fija δ + ρ = 0.1 para conservar k*; luego reparte entre δ y ρ hasta que s* = 0.4.',
+  },
+  // ---------------------------------------------------------------- Ramsey con progreso técnico
+  {
+    id: 'm3-ramt-1',
+    materia: 'macro3',
+    sim: 'ramsey-tecnologia',
+    dificultad: 'Básico',
+    titulo: 'El interés de largo plazo',
+    enunciado:
+      'Hoy r* = 0.05. Elige la tasa de progreso técnico x que lleva el interés de largo plazo a r* = 0.07.',
+    inicial: {},
+    controles: ['x'],
+    objetivos: [
+      {
+        etiqueta: 'Tipo de interés r*',
+        meta: 0.07,
+        decimales: 4,
+        medir: (p) => ramsey(p).r,
+        zona: { eje: 'y', panel: '3' },
+      },
+    ],
+    solucion: { x: 0.02 },
+    explicacion:
+      'En la senda de crecimiento equilibrado el consumo por persona crece a x, y la ecuación de Euler da r* = ρ + θx = 0.03 + 2x. Para r* = 0.07 hace falta x = 0.02.',
+    pista: 'Cada punto de x suma θ = 2 puntos al interés.',
+  },
+  {
+    id: 'm3-ramt-2',
+    materia: 'macro3',
+    sim: 'ramsey-tecnologia',
+    dificultad: 'Intermedio',
+    titulo: 'Suavizar el consumo cuesta capital',
+    enunciado:
+      'Cambia θ para que el capital por trabajador eficiente de estado estacionario sea k̂* = 16.',
+    inicial: {},
+    controles: ['theta'],
+    objetivos: [
+      {
+        etiqueta: 'Capital por trabajador eficiente k̂*',
+        meta: 16,
+        decimales: 2,
+        medir: (p) => ramsey(p).k,
+        zona: { eje: 'x', panel: '' },
+      },
+    ],
+    solucion: { theta: 4.5 },
+    explicacion:
+      'f′(k̂*) = δ + ρ + θx, es decir 0.5·k̂*^(−0.5) = 0.08 + 0.01·θ. Para k̂* = 16 hace falta f′ = 0.125, así que θ = 4.5: con más deseo de suavizar, los hogares que esperan ser más ricos (x > 0) adelantan consumo y acumulan menos.',
+    pista: 'Sube θ: la recta ĉ̇ = 0 se mueve a la izquierda.',
+  },
+  {
+    id: 'm3-ramt-3',
+    materia: 'macro3',
+    sim: 'ramsey-tecnologia',
+    dificultad: 'Avanzado',
+    titulo: 'Nueva senda de crecimiento equilibrado',
+    enunciado:
+      'Desde el estado estacionario, combina un choque de progreso técnico Δx y de paciencia Δρ para que las variables por persona crezcan al 3 % y el interés de largo plazo sea r* = 0.08.',
+    inicial: { escenario: 'choque', choque: 'manual' },
+    controles: ['dx', 'drho'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento por persona x',
+        meta: 0.03,
+        decimales: 4,
+        medir: (p) => escenariosRamsey(p)[1].x,
+        zona: { eje: 'y', panel: '4' },
+      },
+      {
+        etiqueta: 'Tipo de interés r*',
+        meta: 0.08,
+        decimales: 4,
+        medir: (p) => ramsey(p).r,
+        zona: { eje: 'y', panel: '3' },
+      },
+    ],
+    solucion: { dx: 0.02, drho: -0.01 },
+    explicacion:
+      'El crecimiento por persona en la SCE es x, así que Δx = +0.02. Luego r* = ρ + θx = ρ + 0.06 = 0.08 exige ρ = 0.02, es decir Δρ = −0.01.',
+    pista: 'Primero lleva x a 0.03; después ajusta ρ con r* = ρ + θx.',
   },
 ];

@@ -12,6 +12,8 @@ import { resolver as resolverAKO } from './modelos/akOptimo';
 import { resolverRomer, tasaCapitalF } from './modelos/romer86';
 import * as SOLOW from './simuladores/solow';
 import * as AKT from './simuladores/ak-tecnologia';
+import { consumoSilla, estadoEstacionario as ssR, locusK, sendaSilla } from './modelos/ramsey';
+import { escenariosRamsey } from './simuladores/_ramsey';
 
 const M3 = () => CARGADORES['macro3'];
 const esError = (r: Simulacion) => JSON.stringify(r.panel).includes('"nivel":"error"');
@@ -154,5 +156,74 @@ describe('Pasada 2 · lo dibujado es el modelo', () => {
         expect(Math.abs(curva.y[i] - (tasaCapitalF(q, K) + q.delta))).toBeLessThan(1e-9),
     );
     expect(marcador(r, 'K* estable')).toBeDefined();
+  });
+});
+
+describe('Pasada 3 · Ramsey: diagrama de fases y saltos', () => {
+  for (const sim of ['ramsey', 'ramsey-tecnologia']) {
+    it(`${sim}: la joroba es f(k) − (x + n + δ)k, ċ = 0 está en k* y E* en (k*, c*), en cada choque`, async () => {
+      const d = await M3()[sim]();
+      const boton = d.grupos.flatMap((g) => g.controles).find((c) => c.id === 'choque')!;
+      for (const o of boton.opciones!) {
+        const p = pulsar(d, { ...d.defecto }, o.valor);
+        if (o.valor !== 'ninguno') expect(p['escenario'], o.valor).toBe('choque');
+        const r = d.calcular(p);
+        expect(esError(r), o.valor).toBe(false);
+        const [, q] = escenariosRamsey(p);
+        const e = ssR(q);
+        const joroba = r.fig.data
+          .filter(
+            (t) => (t.xaxis ?? 'x') === 'x' && String(t.name).endsWith('̇ = 0') && t.x.length > 50,
+          )
+          .pop();
+        joroba.x.forEach(
+          (k: number, i: number) =>
+            joroba.y[i] !== null && expect(Math.abs(joroba.y[i] - locusK(q, k))).toBeLessThan(1e-9),
+        );
+        const vertical = r.fig.data
+          .filter(
+            (t) => (t.xaxis ?? 'x') === 'x' && String(t.name).endsWith('̇ = 0') && t.x.length === 2,
+          )
+          .pop();
+        expect(vertical.x[0]).toBeCloseTo(e.k, 10);
+        const eq = r.fig.data.find(
+          (t) => t.mode?.includes('markers') && t.name === 'Estado estacionario',
+        );
+        expect(eq.x[0]).toBeCloseTo(e.k, 10);
+        expect(eq.y[0]).toBeCloseTo(e.c, 10);
+      }
+    });
+    it(`${sim}: en el choque k no salta y c salta a la nueva silla (E₁)`, async () => {
+      const d = await M3()[sim]();
+      const p = pulsar(d, { ...d.defecto }, 'paciencia');
+      const r = d.calcular(p);
+      const [b, q] = escenariosRamsey(p);
+      const e0 = ssR(b);
+      const e1 = r.fig.data.find((t) => String(t.name).startsWith('Salto del consumo'));
+      expect(e1.x[0]).toBeCloseTo(e0.k, 10);
+      const silla = sendaSilla(q, e0.k * 0.5, e0.k * 2);
+      expect(e1.y[0]).toBeCloseTo(consumoSilla(silla, e0.k)!, 4);
+      expect(e1.y[0]).toBeLessThan(e0.c); // más paciencia: el consumo cae en el impacto
+      // Panel B: las trayectorias relativas terminan cerca de 1.
+      const kRel = r.fig.data.find((t) => t.xaxis === 'x2' && String(t.name).includes('(t)/'));
+      expect(kRel.y.at(-1)).toBeGreaterThan(0.98);
+      expect(kRel.y.at(-1)).toBeLessThan(1.02);
+    });
+  }
+  it('ramsey-tecnologia: ln(Y/L) termina con pendiente x', async () => {
+    const d = await M3()['ramsey-tecnologia']();
+    const r = d.calcular({ ...d.defecto });
+    const ln = r.fig.data.find((t) => t.xaxis === 'x4' && t.name === 'ln(Y/L)');
+    const n = ln.x.length;
+    expect((ln.y[n - 1] - ln.y[n - 2]) / (ln.x[n - 1] - ln.x[n - 2])).toBeCloseTo(
+      d.defecto['x'] as number,
+      3,
+    );
+  });
+  it('ramsey: sin transversalidad (ρ ≤ n) aparece un aviso, no una gráfica', async () => {
+    const d = await M3()['ramsey']();
+    const r = d.calcular({ ...d.defecto, rho: 0.01, n: 0.02 });
+    expect(esError(r)).toBe(true);
+    expect(JSON.stringify(r.panel)).toContain('transversalidad');
   });
 });

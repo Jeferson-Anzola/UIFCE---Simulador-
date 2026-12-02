@@ -12,6 +12,10 @@ import { SIM as SIM_SOLOW, escenarios as escSolow } from './simuladores/solow';
 import { SIM as SIM_AK, pais } from './simuladores/ak';
 import { SIM as SIM_AKT, escenarios as escAKT } from './simuladores/ak-tecnologia';
 import { SIM as SIM_R86, frankel, romer } from './simuladores/romer86';
+import { estadoEstacionario as ssRamsey, transicion as trRamsey } from './modelos/ramsey';
+import { SIM as SIM_RAM } from './simuladores/ramsey';
+import { SIM as SIM_RAMT } from './simuladores/ramsey-tecnologia';
+import { escenariosRamsey } from './simuladores/_ramsey';
 import { AUTOR_SALA } from './simuladores/_comun';
 
 const f = (v: number, d = 2): string => fmt(v, d);
@@ -366,6 +370,129 @@ function romer86(p: Params): Teoria {
   };
 }
 
+// ------------------------------------------------------------------ Ramsey-Cass-Koopmans
+function ramsey(p: Params, tecnologia: boolean): Teoria {
+  const choque = p['escenario'] === 'choque';
+  const sim = tecnologia ? SIM_RAMT : SIM_RAM;
+  const parametros = choque
+    ? con(
+        sim,
+        tecnologia
+          ? { escenario: 'choque', choque: 'progreso', dA: 0, drho: 0, dx: 0.01 }
+          : { escenario: 'choque', choque: 'paciencia', dA: 0, drho: -0.01, dn: 0 },
+      )
+    : con(sim, { escenario: 'transicion', k0rel: 0.5, choque: 'ninguno' });
+  const [b, q] = escenariosRamsey(parametros);
+  const r0 = ssRamsey(b);
+  const r1 = ssRamsey(q);
+  const k0 = choque ? r0.k : 0.5 * r0.k;
+  const ini = trRamsey(q, k0, 10, 2)[0];
+  const kS = tecnologia ? 'k̂' : 'k';
+  const cS = tecnologia ? 'ĉ' : 'c';
+  const ejemplo = choque
+    ? tecnologia
+      ? {
+          parametros,
+          enunciado:
+            'Desde el estado estacionario con A = 1, α = 0.5, δ = 0.05, n = 0.01, x = 0.01, ρ = 0.03 y θ = 2, el progreso técnico se acelera a x = 0.02 (Δx = +0.01).',
+          resultado:
+            `k̂* pasa de ${f(r0.k, 2)} a ${f(r1.k, 2)} y r* = ρ + θx de ${f(r0.r, 3)} a ${f(r1.r, 3)}. En el impacto ĉ pasa de ${f(r0.c, 3)} a ${f(ini.c, 3)}; ` +
+            `luego k̂ y ĉ bajan por la silla hasta ĉ* = ${f(r1.c, 3)}. Las variables por persona crecen ahora al 2 %.`,
+          prueba:
+            'En el panel A la recta ĉ̇ = 0 se mueve a la izquierda y la senda de silla cambia; en el panel D la pendiente de ln(Y/L) se vuelve más empinada.',
+        }
+      : {
+          parametros,
+          enunciado:
+            'Desde el estado estacionario con A = 1, α = 0.5, δ = 0.05, n = 0.01, ρ = 0.05 y θ = 2, los hogares se vuelven más pacientes: ρ baja a 0.04.',
+          resultado:
+            `k* sube de ${f(r0.k, 2)} a ${f(r1.k, 2)} y c* de ${f(r0.c, 3)} a ${f(r1.c, 3)}. En el impacto el consumo cae de ${f(r0.c, 3)} a ${f(ini.c, 3)} ` +
+            `(la tasa de ahorro sube a ${f(ini.s, 3)}) y después crece por la silla.`,
+          prueba:
+            'En el panel A la recta ċ = 0 se desplaza a la derecha; sigue la flecha verde (salto de E₀ a E₁) y luego la dorada hasta E₂. En el panel B c/c* empieza por debajo de 1.',
+        }
+    : {
+        parametros,
+        enunciado: tecnologia
+          ? 'Con A = 1, α = 0.5, δ = 0.05, n = 0.01, x = 0.01, ρ = 0.03 y θ = 2, la economía arranca con la mitad del capital de estado estacionario.'
+          : 'Con A = 1, α = 0.5, δ = 0.05, n = 0.01, ρ = 0.05 y θ = 2, la economía arranca con la mitad del capital de estado estacionario.',
+        resultado:
+          `${kS}* = ${f(r1.k, 2)}, ${cS}* = ${f(r1.c, 3)}, r* = ${f(r1.r, 3)} y s* = ${f(r1.s, 3)}. ` +
+          `Desde ${kS}₀ = ${f(k0, 2)} el consumo inicial sobre la silla es ${f(ini.c, 3)} y la tasa de ahorro empieza en ${f(ini.s, 3)}; ` +
+          `la vida media de la transición es ${f(r1.vidaMedia, 1)} períodos.`,
+        prueba:
+          'Mueve θ: con θ alto los hogares consumen más al principio (la silla se aplana) y la tasa de ahorro pasa de bajar a subir cuando s* supera 1/θ.',
+      };
+  return {
+    titulo: `${tecnologia ? 'Ramsey con progreso técnico exógeno' : 'Modelo de Ramsey-Cass-Koopmans'}: ${choque ? 'choque permanente' : 'transición'}`,
+    definicion: tecnologia
+      ? 'Ramsey con una tecnología que mejora a la tasa x. Se trabaja en unidades de trabajo eficiente (k̂ = K/AL): en la senda de crecimiento equilibrado k̂ y ĉ son constantes y las variables por persona crecen a x.'
+      : 'Solow con la tasa de ahorro elegida por hogares que maximizan su utilidad. El consumo se decide con la ecuación de Euler y la economía converge por la única senda (de silla) que cumple la condición de transversalidad.',
+    conceptos: [
+      tecnologia
+        ? 'Regla de oro modificada: f′(k̂*) = δ + ρ + θx. Con x > 0 el interés de largo plazo es r* = ρ + θx y la transversalidad pide ρ − n > (1 − θ)x.'
+        : 'Regla de oro modificada: f′(k*) = δ + ρ. La impaciencia deja k* por debajo de la regla de oro: no hay ineficiencia dinámica.',
+      'Diagrama de fases: el locus k̇ = 0 es una joroba con máximo en la regla de oro y el locus ċ = 0 es vertical en k*. Solo la senda de silla lleva al estado estacionario.',
+      'Un choque permanente no anticipado hace saltar el consumo (k no puede saltar); luego k y c se ajustan juntos. La tasa de ahorro cambia en la transición, a diferencia de Solow.',
+    ],
+    formulas: [
+      tecnologia
+        ? '\\dot{\\hat k} = A\\hat k^{\\alpha} - \\hat c - (x+n+\\delta)\\hat k, \\qquad \\dfrac{\\dot{\\hat c}}{\\hat c} = \\dfrac{\\alpha A \\hat k^{\\alpha-1} - \\delta - \\rho - \\theta x}{\\theta}'
+        : '\\dot k = A k^{\\alpha} - c - (n+\\delta) k, \\qquad \\dfrac{\\dot c}{c} = \\dfrac{\\alpha A k^{\\alpha-1} - \\delta - \\rho}{\\theta}',
+      tecnologia
+        ? "f'(\\hat k^*) = \\delta + \\rho + \\theta x, \\qquad s^* = \\dfrac{\\alpha (x+n+\\delta)}{\\delta + \\rho + \\theta x}"
+        : "f'(k^*) = \\delta + \\rho, \\qquad s^* = \\dfrac{\\alpha (n+\\delta)}{\\delta + \\rho}",
+    ],
+    variables: [
+      {
+        simbolo: tecnologia ? '\\hat k,\\; \\hat c' : 'k,\\; c',
+        significado: tecnologia
+          ? 'Capital y consumo por trabajador eficiente'
+          : 'Capital y consumo por trabajador',
+        tipo: 'endógena',
+      },
+      {
+        simbolo: 'r',
+        significado: 'Tipo de interés real (producto marginal neto del capital)',
+        tipo: 'endógena',
+      },
+      { simbolo: '\\rho', significado: 'Tasa de descuento (impaciencia)', tipo: 'parámetro' },
+      {
+        simbolo: '\\theta',
+        significado: 'Inversa de la elasticidad de sustitución intertemporal',
+        tipo: 'parámetro',
+      },
+      {
+        simbolo: tecnologia
+          ? 'A,\\; \\alpha,\\; \\delta,\\; n,\\; x'
+          : 'A,\\; \\alpha,\\; \\delta,\\; n',
+        significado: tecnologia
+          ? 'Tecnología, depreciación, población y progreso técnico'
+          : 'Tecnología, depreciación y población',
+        tipo: 'exógena',
+      },
+    ],
+    choques: tecnologia
+      ? [
+          'Δρ < 0: más paciencia, k̂* mayor; el consumo cae en el impacto.',
+          'ΔA: sube la joroba y desplaza ĉ̇ = 0 a la derecha.',
+          'Δx > 0: r* = ρ + θx sube y k̂* baja; las variables por persona crecen más rápido.',
+        ]
+      : [
+          'Δρ < 0: más paciencia, k* mayor; el consumo cae en el impacto y luego sube.',
+          'ΔA: sube la joroba y desplaza ċ = 0 a la derecha.',
+          'Δn: baja la joroba k̇ = 0; k* no cambia (solo depende de δ + ρ) pero c* cae.',
+        ],
+    equilibrio:
+      'Panel A: el estado estacionario está donde se cortan los loci k̇ = 0 y ċ = 0, y la economía llega a él por la senda de silla (dorada). Paneles B a D: trayectorias en el tiempo.',
+    ejemplo,
+    fuente: tecnologia
+      ? 'cap. 3.4, «El modelo de Ramsey con progreso tecnológico» (unidades de eficiencia, transversalidad); Aghion y Howitt (2009), sección 1.3.'
+      : 'cap. 3, «El modelo de crecimiento neoclásico de Ramsey» (familias, Euler, diagrama de fases, senda de silla y comparación con Solow); Aghion y Howitt (2009), sección 1.3.',
+    autor: AUTOR_SALA,
+  };
+}
+
 export function teoria(sim: string, p: Params): Teoria | null {
   switch (sim) {
     case 'solow':
@@ -376,6 +503,10 @@ export function teoria(sim: string, p: Params): Teoria | null {
       return akTecnologia(p);
     case 'romer86':
       return romer86(p);
+    case 'ramsey':
+      return ramsey(p, false);
+    case 'ramsey-tecnologia':
+      return ramsey(p, true);
     default:
       return null;
   }
