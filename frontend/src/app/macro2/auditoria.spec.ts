@@ -12,13 +12,11 @@ import { Bloque, Control, Params, SimuladorDef, Simulacion } from '../core/tipos
 import { CARGADORES_MACRO2 } from './registro';
 import { ParamsDDAA, ResDDAA, equilibrioDDAA, curvaAA, curvaDD } from './modelos/ddaa';
 import { equilibrioISLM2, isY, lmR } from './modelos/islm';
-import { estadoEstacionario, produccion } from './modelos/solow';
 import * as ISLM from './simuladores/is-lm';
 import * as MF from './simuladores/dd-aa';
 import * as AB from './simuladores/mundell-fleming';
 import { equilibrioAbierta, etapas, exportaciones, fpp, importaciones, rendimientoExterno } from './modelos/abierta';
 import * as DAOA from './simuladores/da-oa';
-import * as SOLOW from './simuladores/solow';
 import * as PH from './simuladores/phillips';
 
 const DEC4 = 5e-5; // «4 decimales»
@@ -74,7 +72,6 @@ describe('Pasada 1 · notación, ejes y paneles enlazados', () => {
     ['mundell-fleming', ['', '2', '3', '4', '5'], { yaxis3: 'y2', xaxis4: 'x' }],
     ['dd-aa', ['', '2'], { yaxis2: 'y' }],
     ['da-oa', ['', '2'], {}],
-    ['solow', ['', '2'], { xaxis2: 'x' }],
   ];
   for (const [sim, ids, enlaces] of casos)
     it(`${sim}: ${ids.length} paneles con títulos, rangos, enlaces y versión móvil apilada`, async () => {
@@ -99,7 +96,7 @@ describe('Pasada 1 · notación, ejes y paneles enlazados', () => {
       expect(JSON.stringify(L)).not.toMatch(/undefined|NaN/);
     });
 
-  it('notación: IS-LM en (Y, r); DD-AA en (Y, E); DA-OA en (Y, P) y Phillips en (u, π); Solow en k', async () => {
+  it('notación: IS-LM en (Y, r); DD-AA en (Y, E); DA-OA en (Y, P) y Phillips en (u, π)', async () => {
     const t = async (s: string) => (await CARGADORES_MACRO2[s]()).calcular({ ...(await CARGADORES_MACRO2[s]()).defecto }).fig.layout;
     const islm = await t('is-lm');
     expect(islm.xaxis.title.text).toBe('Producto Y');
@@ -112,8 +109,6 @@ describe('Pasada 1 · notación, ejes y paneles enlazados', () => {
     const da = await t('da-oa');
     expect(da.yaxis.title.text).toBe('Nivel de precios P');
     expect(da.xaxis2.title.text).toBe('Desempleo u (%)');
-    const so = await t('solow');
-    expect(so.xaxis.title.text).toBe('Capital por trabajador efectivo k');
   });
 });
 
@@ -251,25 +246,6 @@ describe('Pasada 2 · solución analítica = cruce graficado (4 decimales)', () 
     expect(o.e2!.P).toBeCloseTo(o.e0.P, 4);
   });
 
-  it('Solow: s·A·f(k*) = (n + g + δ)·k*, f′(k oro) = n + g + δ y las curvas graficadas son las analíticas', async () => {
-    const d = await CARGADORES_MACRO2['solow']();
-    for (const c of SOLOW.CHOQUES) {
-      const p = pulsar(d, { ...d.defecto }, c.valor);
-      const r = d.calcular(p);
-      const [, n] = SOLOW.escenarios(p as never);
-      const e = estadoEstacionario(n);
-      const rep = n.delta + n.n + (n.g ?? 0);
-      expect(Math.abs(n.s * produccion(n, e.k) - rep * e.k)).toBeLessThan(1e-10);
-      expect(Math.abs(n.alpha * n.A * Math.pow(e.kOro, n.alpha - 1) - rep)).toBeLessThan(1e-10);
-      const inv = r.fig.data.filter((t) => t.name === 's·A·f(k)' && (t.xaxis ?? 'x') === 'x').pop();
-      inv.x.forEach((k: number, i: number) => inv.y[i] !== null && expect(Math.abs(inv.y[i] - n.s * produccion(n, k))).toBeLessThan(1e-12));
-      const repo = r.fig.data.filter((t) => t.name === '(n + g + δ)·k' && (t.xaxis ?? 'x') === 'x').pop();
-      cruzaEn(repo, { x: [e.k - 1e-3, e.k + 1e-3], y: [n.s * produccion(n, e.k - 1e-3), n.s * produccion(n, e.k + 1e-3)] }, e.k, e.i);
-    }
-    const base = SOLOW.escenarios(d.defecto as never)[0];
-    expect(estadoEstacionario(base).k).toBeCloseTo(4, 10);
-  });
-
   it('Phillips: E₂ sin sorpresas sobre la CPLP', async () => {
     const d = await CARGADORES_MACRO2['phillips']();
     const p = pulsar(d, { ...d.defecto }, 'petroleo');
@@ -299,7 +275,6 @@ describe('Pasada 3 · bordes: botones de choque × extremos de cada deslizador',
     ],
     'da-oa': [{ autoajuste: 'si' }, { autoajuste: 'no' }],
     phillips: [{}],
-    solow: [{}],
   };
   for (const sim of Object.keys(CARGADORES_MACRO2))
     it(`${sim}: ningún botón ni extremo produce NaN, Infinity o división por cero`, async () => {
@@ -334,7 +309,7 @@ describe('Pasada 3 · bordes: botones de choque × extremos de cada deslizador',
     expect(pulsar(d, a, 'ninguno')).toMatchObject({ dG: 0, dT: 0, dm: 0 });
   });
 
-  it('casos degenerados con choques: h = 0 (LM vertical), b = 0, c = 0, trampa de liquidez, n + g + δ = 0', async () => {
+  it('casos degenerados con choques: h = 0 (LM vertical), b = 0, c = 0, trampa de liquidez', async () => {
     const islm = await CARGADORES_MACRO2['is-lm']();
     for (const extra of [{ h: 0 }, { b: 0 }, { c: 0 }, { m: 1200 }, { h: 0, b: 0 }] as Params[])
       for (const b of ISLM.CHOQUES.map((c) => c.valor)) {
@@ -344,9 +319,6 @@ describe('Pasada 3 · bordes: botones de choque × extremos de cada deslizador',
     const trampa = ISLM.pasos(pulsar(islm, { ...islm.defecto, m: 1200 }, 'expansion') as never);
     expect(trampa.r0.r).toBe(0);
     expect(trampa.r2.Y).toBe(trampa.r0.Y); // más dinero en la trampa no mueve Y
-    const so = await CARGADORES_MACRO2['solow']();
-    const r = so.calcular({ ...so.defecto, delta: 0, n: 0, g: 0 });
-    expect(esError(r)).toBe(true); // sin reposición: aviso claro, no división por cero
     const da = await CARGADORES_MACRO2['da-oa']();
     const neg = da.calcular({ ...da.defecto, okun: 1, dD0: 400 });
     expect(JSON.stringify(neg.panel)).toContain('desempleo negativo');

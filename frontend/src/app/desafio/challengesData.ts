@@ -16,15 +16,14 @@ import { utilidadDe } from '../micro2/simuladores/slutsky';
 import { cortoPlazo } from '../macro2/modelos/daoa';
 import { equilibrioISLM2 } from '../macro2/modelos/islm';
 import { inflacion } from '../macro2/modelos/phillips';
-import { estadoEstacionario } from '../macro2/modelos/solow';
 import { escenarios as escDAOA, desempleo } from '../macro2/simuladores/da-oa';
 import { escenarios as escISLM } from '../macro2/simuladores/is-lm';
 import { pasos as pasosMF } from '../macro2/simuladores/mundell-fleming';
 import { escenarios as escPhillips } from '../macro2/simuladores/phillips';
-import { escenarios as escSolow } from '../macro2/simuladores/solow';
 import { Reto } from './motor';
 import { RETOS_FUNDAMENTOS_MACRO1 } from './retosFundamentosMacro1';
 import { RETOS_MICRO1_RESTO } from './retosMicro1Resto';
+import { RETOS_MACRO3 } from './retosMacro3';
 
 const n = (p: Params, k: string): number => Number(p[k]);
 
@@ -312,7 +311,6 @@ const daoa = (p: Params) => {
   return { e1, u: desempleo({ P0: e0.P, ustar: n(p, 'ustar'), okun: n(p, 'okun') }, q, e1.Y) };
 };
 const phillips = (p: Params) => inflacion(escPhillips(p as any)[1], n(p, 'uobj'));
-const solow = (p: Params) => estadoEstacionario(escSolow(p as any)[1]);
 
 const SIN_CHOQUE_MF = { choque: 'ninguno', dAp: 0, dG: 0, dM: 0, dIs: 0, dX: 0, dEe: 0 };
 
@@ -506,56 +504,10 @@ const MACRO2: Reto[] = [
       'Con 4 puntos de desempleo sobre u*, la inflación cae 4·β; para pasar de 6 a 3 se necesita β = 0.75. Una CPCP más empinada reduce la razón de sacrificio 1/β de 2 a 1.33.',
     pista: 'Una curva más empinada desinfla más con el mismo desempleo: sube β.',
   },
-  // Solow (A = 1, α = 0.5, s = 0.3, n + g + δ = 0.15)
-  {
-    id: 'm2-solow-1',
-    materia: 'macro2',
-    sim: 'solow',
-    dificultad: 'Básico',
-    titulo: 'Regla de oro',
-    enunciado: 'Ajusta la tasa de ahorro s para que el capital de estado estacionario k* sea el de la regla de oro (k = 11.11).',
-    inicial: {},
-    controles: ['s'],
-    objetivos: [{ etiqueta: 'Capital k*', meta: 100 / 9, medir: (p) => solow(p).k, zona: { eje: 'x' } }],
-    solucion: { s: 0.5 },
-    explicacion:
-      'La regla de oro maximiza el consumo de estado estacionario y se alcanza cuando s = α, porque entonces el producto marginal del capital iguala n + g + δ. Con α = 0.5, s = 0.5 lleva k* a (0.5/0.15)² = 11.11.',
-    pista: 'En Cobb-Douglas la tasa de ahorro de la regla de oro es igual a α.',
-  },
-  {
-    id: 'm2-solow-2',
-    materia: 'macro2',
-    sim: 'solow',
-    dificultad: 'Intermedio',
-    titulo: 'Crecimiento de la población',
-    enunciado: 'Hoy k* = 4. Cambia la tasa de crecimiento de la población n para que el capital de estado estacionario sea k* = 6.25.',
-    inicial: {},
-    controles: ['n'],
-    objetivos: [{ etiqueta: 'Capital k*', meta: 6.25, medir: (p) => solow(p).k, zona: { eje: 'x' } }],
-    solucion: { n: 0.02 },
-    explicacion:
-      'Con menos crecimiento poblacional la recta de reposición (n + g + δ)·k es más plana y corta a la inversión más a la derecha. Así, k* =(s/(n + 0.1))² = 6.25 exige n + 0.1 = 0.12, es decir, n = 2 %.',
-    pista: 'Menos población nueva que equipar significa más capital por trabajador: baja n.',
-  },
-  {
-    id: 'm2-solow-3',
-    materia: 'macro2',
-    sim: 'solow',
-    dificultad: 'Avanzado',
-    titulo: 'Salto de productividad',
-    enunciado: 'El producto de estado estacionario es y* = 2. Elige el choque de productividad ΔA para que suba a y* = 3.125.',
-    inicial: {},
-    controles: ['dA'],
-    objetivos: [{ etiqueta: 'Producto y*', meta: 3.125, decimales: 3, medir: (p) => solow(p).y, zona: { eje: 'y', panel: '2' } }],
-    solucion: { dA: 0.25 },
-    explicacion:
-      'La productividad sube el producto directamente y además eleva la inversión, que acumula más capital: con α = 0.5, y* = 2·A². Por eso basta A = 1.25 para pasar de 2 a 3.125.',
-    pista: 'El efecto de A sobre y* es más que proporcional: con α = 0.5, y* crece con A al cuadrado.',
-  },
 ];
 
 /** Banco completo de retos (tres por modelo). */
-export const CHALLENGES: Reto[] = [...RETOS_FUNDAMENTOS_MACRO1, ...RETOS_MICRO1_RESTO, ...MICRO2, ...MICRO3, ...MACRO2];
+export const CHALLENGES: Reto[] = [...RETOS_FUNDAMENTOS_MACRO1, ...RETOS_MICRO1_RESTO, ...MICRO2, ...MICRO3, ...MACRO2, ...RETOS_MACRO3];
 
 export const retosDe = (materia: string, sim: string): Reto[] =>
   CHALLENGES.filter((r) => r.materia === materia && r.sim === sim);

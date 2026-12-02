@@ -1,6 +1,7 @@
 import { CARGADORES_FUNDAMENTOS } from '../fundamentos/registro';
 import { CARGADORES_MACRO1 } from '../macro1/registro';
 import { CARGADORES_MACRO2 } from '../macro2/registro';
+import { CARGADORES_MACRO3 } from '../macro3/registro';
 import { CARGADORES_MICRO1 } from '../micro1/registro';
 import { CARGADORES_MICRO2 } from '../micro2/registro';
 import { CARGADORES_MICRO3 } from '../micro3/registro';
@@ -9,8 +10,8 @@ import { Materia, SimuladorMeta } from './tipos';
 export const TITULO_APP = 'SimEc UNAL';
 export const SUBTITULO_APP = 'Simulador Económico · Facultad de Ciencias Económicas';
 export const CREADOR = 'Unidad Informática FCE · Universidad Nacional de Colombia';
-export const VERSION_NUMERO = '0.8.0';
-export const VERSION = VERSION_NUMERO + ' — Fundamentos, Microeconomía 1, 2 y 3, Macroeconomía 1 y 2 (beta)';
+export const VERSION_NUMERO = '0.9.0';
+export const VERSION = VERSION_NUMERO + ' — Fundamentos, Microeconomía 1, 2 y 3, Macroeconomía 1, 2 y 3 (beta)';
 
 /** Un simulador está "listo" cuando tiene su módulo registrado en <materia>/registro.ts. */
 const listoEn =
@@ -27,6 +28,7 @@ const listo = listoEn(CARGADORES_MICRO1);
 const listoMacro = listoEn(CARGADORES_MACRO1);
 const listoFund = listoEn(CARGADORES_FUNDAMENTOS);
 const listoMacro2 = listoEn(CARGADORES_MACRO2);
+const listoMacro3 = listoEn(CARGADORES_MACRO3);
 const listoMicro2 = listoEn(CARGADORES_MICRO2);
 const listoMicro3 = listoEn(CARGADORES_MICRO3);
 
@@ -313,7 +315,7 @@ export const MACRO2: Materia = {
   color: '#B79CFF',
   colorClaro: '#6D4BC4',
   descripcion:
-    'Economía abierta, ciclo y crecimiento: IS–LM, Mundell–Fleming (sistema de cinco paneles y DD–AA de Krugman y Obstfeld), DA–OA, curva de Phillips y Solow.',
+    'Economía abierta y ciclo: IS–LM, Mundell–Fleming (sistema de cinco paneles y DD–AA de Krugman y Obstfeld), DA–OA y curva de Phillips. El crecimiento (Solow) pasó a Macroeconomía 3.',
   simuladores: [
     listoMacro2(
       'is-lm',
@@ -349,16 +351,94 @@ export const MACRO2: Materia = {
       'Intercambio de corto plazo entre inflación y desempleo, NAIRU y costo de la desinflación.',
       String.raw`$\pi = \pi^e - \beta\,(u - u^*) + v$`,
     ),
-    listoMacro2(
-      'solow',
-      'Modelo de crecimiento de Solow',
-      'Dos paneles con eje k compartido: producción y = A·f(k) e inversión frente a reposición; estado estacionario, regla de oro y choques.',
-      String.raw`$\Delta k = s\,A k^{\alpha} - (n + g + \delta)\,k$`,
-    ),
   ],
 };
 
-export const MATERIAS: Materia[] = [FUNDAMENTOS, MICRO1, MICRO2, MICRO3, MACRO1, MACRO2];
+export const MACRO3: Materia = {
+  id: 'macro3',
+  nombre: 'Macroeconomía 3',
+  sigla: 'M3',
+  color: '#7BD88F',
+  colorClaro: '#2E7D3F',
+  descripcion:
+    'Crecimiento económico: Solow-Swan, Ramsey, modelos AK y externalidades, I+D y creación destructiva, y crecimiento en economía abierta (Sala-i-Martin; Aghion y Howitt).',
+  simuladores: [
+    ...pilar('Crecimiento exógeno', [
+      listoMacro3(
+        'solow',
+        'Modelo de Solow-Swan',
+        'Producción, inversión y reposición, diagrama de la tasa de crecimiento de Sala-i-Martin y trayectoria en el tiempo: estado estacionario, regla de oro, choques y convergencia.',
+        String.raw`$\dot k = s\,A k^{\alpha} - (n + g + \delta)\,k \qquad \gamma_k = s A k^{\alpha-1} - (n+g+\delta)$`,
+        String.raw`$\dot k = s\,A k^{\alpha} - (n + g + \delta)\,k$`,
+      ),
+      listoMacro3(
+        'ramsey',
+        'Modelo de Ramsey-Cass-Koopmans',
+        'Diagrama de fase (k, c) con la senda de silla calculada, ecuación de Euler, regla de oro modificada y respuesta del consumo a choques.',
+        String.raw`$\dfrac{\dot c}{c} = \dfrac{f'(k) - \delta - \rho}{\theta} \qquad \dot k = f(k) - c - (n+\delta)\,k$`,
+        String.raw`$\dfrac{\dot c}{c} = \dfrac{f'(k) - \delta - \rho}{\theta}$`,
+      ),
+      listoMacro3(
+        'ramsey-tecnologia',
+        'Ramsey con cambio técnico exógeno',
+        'Variables por unidad de eficiencia: el progreso técnico x desplaza el estado estacionario, la tasa de ahorro y la condición de transversalidad.',
+        String.raw`$\dfrac{\dot{\hat c}}{\hat c} = \dfrac{f'(\hat k) - \delta - \rho - \theta x}{\theta}$`,
+      ),
+    ]),
+    ...pilar('Crecimiento endógeno con capital', [
+      listoMacro3(
+        'ak',
+        'Modelo AK (ahorro constante)',
+        'Tecnología AK y función «Sobelow»: crecimiento sin rendimientos decrecientes, ausencia de transición y divergencia entre países.',
+        String.raw`$\gamma = s\,A - (\delta + n)$`,
+      ),
+      listoMacro3(
+        'ak-tecnologia',
+        'AK con hogares que optimizan',
+        'Tecnología AK con consumidores de Ramsey: crecimiento γ = (A − δ − ρ)/θ, senda óptima en rayo, impuestos y capital humano.',
+        String.raw`$\gamma = \dfrac{(1-\tau)(A - \delta) - \rho}{\theta}$`,
+      ),
+      listoMacro3(
+        'romer86',
+        'Romer (1986): externalidades del capital',
+        'Aprendizaje por la práctica: tres casos de Frankel, mercado frente a planificador, subsidio óptimo y efecto escala.',
+        String.raw`$\gamma = \dfrac{\alpha A L^{1-\alpha} - \delta - \rho}{\theta} < \gamma^{*} = \dfrac{A L^{1-\alpha} - \delta - \rho}{\theta}$`,
+        String.raw`$\gamma < \gamma^{*}$`,
+      ),
+    ]),
+    ...pilar('Ideas, I+D e innovación', [
+      listoMacro3(
+        'romer90',
+        'Romer (1990): variedad de productos',
+        'I+D con trabajo: arbitraje de la investigación frente a la ecuación de Euler, efecto escala y comparación con el planificador.',
+        String.raw`$g = \dfrac{\alpha\lambda L - \rho}{\theta + \alpha}$`,
+      ),
+      listoMacro3(
+        'schumpeter',
+        'Modelo schumpeteriano',
+        'Innovaciones de calidad al azar: frecuencia por tamaño de las innovaciones, innovaciones drásticas y no drásticas, competencia y patentes.',
+        String.raw`$g = \mu\,(\gamma - 1) \qquad \mu = \lambda\, n^{\sigma}$`,
+      ),
+      listoMacro3(
+        'aghion-howitt',
+        'Aghion-Howitt: capital e innovación',
+        'Modelo híbrido neoclásico-schumpeteriano: curvas de investigación (RR) y de capital (KK), ahorro e innovación como causas del crecimiento.',
+        String.raw`$s\,\kappa^{\alpha-1} = g + \delta \qquad g = g(\kappa)$`,
+      ),
+    ]),
+    ...pilar('Economía abierta', [
+      listoMacro3(
+        'ventura',
+        'AK abierta de Acemoglu-Ventura',
+        'Convergencia por los términos de intercambio: economía cerrada, precio externo fijo y dos países.',
+        String.raw`$\dfrac{\dot K}{K} = s\,\tilde A\,p_f^{-\frac{1-\alpha}{2\alpha}} - \delta \qquad p_f = k_R^{\alpha}$`,
+        String.raw`$p_f = k_R^{\alpha}$`,
+      ),
+    ]),
+  ],
+};
+
+export const MATERIAS: Materia[] = [FUNDAMENTOS, MICRO1, MICRO2, MICRO3, MACRO1, MACRO2, MACRO3];
 
 export const totalSimuladores = (): number => MATERIAS.reduce((n, m) => n + m.simuladores.length, 0);
 export const listos = (m: Materia): number => m.simuladores.filter((s) => s.listo).length;

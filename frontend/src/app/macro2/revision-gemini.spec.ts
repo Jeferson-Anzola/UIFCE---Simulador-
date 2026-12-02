@@ -22,13 +22,6 @@ describe('Macro 2 · revisión de Gemini', () => {
     expect(e2.y[0]).toBeCloseTo(0, 8);
   });
 
-  it('Solow: la notación es s·A·f(k) en la gráfica y en el panel', async () => {
-    const d = await CARGADORES_MACRO2['solow']();
-    const r = d.calcular(d.defecto);
-    expect(JSON.stringify(r.fig)).not.toMatch(/"s·f\(k\)"/);
-    expect(d.grupos.some((g) => g.titulo === 'Acumulación: Δk = s·A·f(k) − (n + g + δ)·k')).toBe(true);
-  });
-
   it('Phillips: el eje de desempleo solo toma dos escalas (15 % o 30 %)', async () => {
     const d = await CARGADORES_MACRO2['phillips']();
     const rangos = new Set<number>();

@@ -7,12 +7,10 @@ import { ajuste, cortoPlazo, largoPlazo } from './modelos/daoa';
 import { ParamsDDAA, curvaAA, curvaDD, equilibrioDDAA } from './modelos/ddaa';
 import { equilibrioISLM2, isY, lmR } from './modelos/islm';
 import { desempleoParaMeta, inflacion, razonSacrificio } from './modelos/phillips';
-import { estadoEstacionario, produccion } from './modelos/solow';
 import { SIM as SIM_DAOA, escenarios as escDAOA } from './simuladores/da-oa';
 import { SIM as SIM_ISLM, escenarios as escISLM } from './simuladores/is-lm';
 import { SIM as SIM_MF } from './simuladores/dd-aa';
 import { SIM as SIM_PH } from './simuladores/phillips';
-import { SIM as SIM_SOLOW } from './simuladores/solow';
 import { teoria } from './teoria';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -200,34 +198,3 @@ describe('curva de Phillips', () => {
   });
 });
 
-describe('Solow', () => {
-  const p = { A: 1, alpha: 0.5, s: 0.3, delta: 0.08, n: 0.05, g: 0.02 };
-  it('ejercicio del modal: k* = 4, y* = 2, c* = 1.4', () => {
-    const r = estadoEstacionario(p);
-    expect(r.k).toBeCloseTo(4, 12);
-    expect(r.y).toBeCloseTo(2, 12);
-    expect(r.c).toBeCloseTo(1.4, 12);
-  });
-  it('ejercicio del modal: s = 0.45 ⇒ k* = 9, y* = 3, c* = 1.65', () => {
-    const r = estadoEstacionario({ ...p, s: 0.45 });
-    expect(r.k).toBeCloseTo(9, 12);
-    expect(r.y).toBeCloseTo(3, 12);
-    expect(r.c).toBeCloseTo(1.65, 12);
-  });
-  it('en k* la inversión iguala la reposición; la regla de oro maximiza c', () => {
-    const r = estadoEstacionario(p);
-    expect(p.s * produccion(p, r.k)).toBeCloseTo((p.delta + p.n + p.g) * r.k, 12);
-    expect(r.sOro).toBe(0.5);
-    expect(r.kOro).toBeCloseTo(100 / 9, 10);
-    expect(r.cOro).toBeCloseTo(5 / 3, 10);
-    for (const s of [0.3, 0.45, 0.6, 0.8])
-      expect(estadoEstacionario({ ...p, s }).c).toBeLessThanOrEqual(r.cOro + 1e-12);
-    expect(estadoEstacionario({ ...p, s: 0.5 }).c).toBeCloseTo(r.cOro, 12);
-  });
-  it('los valores por defecto del simulador son los del ejercicio', () => {
-    expect(SIM_SOLOW.defecto).toMatchObject(p);
-    const t = teoria('solow', {})!;
-    expect(t.ejemplo.resultado).toContain('k* = 4, y* = 2 y c* = 1.4');
-    expect(t.ejemplo.resultado).toContain('k* = 9, y* = 3 y c* = 1.65');
-  });
-});

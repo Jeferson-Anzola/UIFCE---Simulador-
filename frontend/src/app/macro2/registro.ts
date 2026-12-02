@@ -7,5 +7,4 @@ export const CARGADORES_MACRO2: Record<string, () => Promise<SimuladorDef>> = {
   'dd-aa': () => import('./simuladores/dd-aa').then((m) => m.SIM),
   'da-oa': () => import('./simuladores/da-oa').then((m) => m.SIM),
   phillips: () => import('./simuladores/phillips').then((m) => m.SIM),
-  solow: () => import('./simuladores/solow').then((m) => m.SIM),
 };

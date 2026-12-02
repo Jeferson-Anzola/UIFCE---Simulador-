@@ -249,7 +249,7 @@ describe('Regresiones de la auditoría triple', () => {
   });
 
   it('Solow: la estrella de k oro del panel B está sobre la recta de reposición', async () => {
-    const d = await CARGADORES['macro2']['solow']();
+    const d = await CARGADORES['macro3']['solow']();
     const f = d.calcular(d.defecto).fig;
     const t = f.data.find((x: any) => String(x.name).startsWith('k de la regla de oro'));
     const { n, g, delta } = d.defecto as any;

@@ -1,6 +1,7 @@
 import { CARGADORES_FUNDAMENTOS } from '../fundamentos/registro';
 import { CARGADORES_MACRO1 } from '../macro1/registro';
 import { CARGADORES_MACRO2 } from '../macro2/registro';
+import { CARGADORES_MACRO3 } from '../macro3/registro';
 import { CARGADORES_MICRO1 } from '../micro1/registro';
 import { CARGADORES_MICRO2 } from '../micro2/registro';
 import { CARGADORES_MICRO3 } from '../micro3/registro';
@@ -14,6 +15,7 @@ export const CARGADORES: Record<string, Record<string, () => Promise<SimuladorDe
   micro3: CARGADORES_MICRO3,
   macro1: CARGADORES_MACRO1,
   macro2: CARGADORES_MACRO2,
+  macro3: CARGADORES_MACRO3,
 };
 
 type FuncionTeoria = (sim: string, p: Params) => Teoria | null;
@@ -26,4 +28,5 @@ export const TEORIAS: Record<string, () => Promise<FuncionTeoria>> = {
   micro3: () => import('../micro3/teoria').then((m) => m.teoria),
   macro1: () => import('../macro1/teoria').then((m) => m.teoria),
   macro2: () => import('../macro2/teoria').then((m) => m.teoria),
+  macro3: () => import('../macro3/teoria').then((m) => m.teoria),
 };

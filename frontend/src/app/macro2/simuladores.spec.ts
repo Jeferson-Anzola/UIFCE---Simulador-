@@ -26,7 +26,6 @@ const VARIANTES: Record<string, { id: string; valores: string[] }[]> = {
   ],
   'da-oa': [{ id: 'autoajuste', valores: ['si', 'no'] }],
   phillips: [],
-  solow: [],
 };
 
 const controles = (d: SimuladorDef): Control[] => d.grupos.flatMap((g) => g.controles);
@@ -49,15 +48,15 @@ function combinaciones(sim: string, defecto: Params): Params[] {
 }
 
 describe('catálogo y navegación de Macro 2', () => {
-  it('Macro 2 es una materia más, después de Macro 1, con sus 6 simuladores listos', () => {
-    expect(MATERIAS.map((m) => m.id)).toEqual(['fundamentos', 'micro1', 'micro2', 'micro3', 'macro1', 'macro2']);
+  it('Macro 2 es una materia más, después de Macro 1, con sus 5 simuladores listos', () => {
+    expect(MATERIAS.map((m) => m.id)).toEqual(['fundamentos', 'micro1', 'micro2', 'micro3', 'macro1', 'macro2', 'macro3']);
     expect(MACRO2.simuladores.map((s) => s.id)).toEqual(SIMS);
     expect(MACRO2.simuladores.every((s) => s.listo)).toBe(true);
     expect(CARGADORES['macro2']).toBe(CARGADORES_MACRO2);
   });
   it('la teoría de Macro 2 se carga desde el registro común', async () => {
     const fn = await TEORIAS['macro2']();
-    expect(fn('solow', {})?.titulo).toContain('Solow');
+    expect(fn('phillips', {})?.titulo).toContain('Phillips');
     expect(fn('inexistente', {})).toBeNull();
   });
 });

@@ -73,7 +73,7 @@ function cruzaEn(a: any, b: any, x: number, y: number): void {
 /* ================================================================ catálogo e interfaz */
 describe('catálogo de Micro 2', () => {
   it('Micro 2 va después de Micro 1 con sus 7 simuladores en 3 pilares y su teoría', async () => {
-    expect(MATERIAS.map((m) => m.id)).toEqual(['fundamentos', 'micro1', 'micro2', 'micro3', 'macro1', 'macro2']);
+    expect(MATERIAS.map((m) => m.id)).toEqual(['fundamentos', 'micro1', 'micro2', 'micro3', 'macro1', 'macro2', 'macro3']);
     expect(SIMS).toHaveLength(7);
     expect(new Set(MICRO2.simuladores.map((s) => s.pilar)).size).toBe(3);
     expect(MICRO2.simuladores.map((s) => s.id)).toEqual(SIMS);

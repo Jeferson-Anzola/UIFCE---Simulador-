@@ -3,7 +3,7 @@
  * ejercicio que se comprueba en la gráfica. Los números del ejercicio se calculan con las mismas
  * funciones del simulador, así que siempre coinciden con lo que muestra la gráfica.
  * Referencia principal: Krugman, P. y Obstfeld, M. (2006). Economía internacional: teoría y política,
- * 7.ª ed. Pearson (modelo DD-AA). IS-LM, DA-OA, Phillips y Solow no están en ese libro: se usa la
+ * 7.ª ed. Pearson (modelo DD-AA). IS-LM, DA-OA y Phillips no están en ese libro: se usa la
  * notación estándar de manual y así lo indica la nota de fuente.
  */
 import { fmt } from '../core/formato';
@@ -12,14 +12,12 @@ import { cortoPlazo, largoPlazo } from './modelos/daoa';
 import { equilibrioDDAA } from './modelos/ddaa';
 import { equilibrioISLM2 } from './modelos/islm';
 import { desempleoParaMeta, inflacion, razonSacrificio } from './modelos/phillips';
-import { estadoEstacionario } from './modelos/solow';
 import { SIM as SIM_DAOA, escenarios as escDAOA } from './simuladores/da-oa';
 import { SIM as SIM_ISLM, escenarios as escISLM } from './simuladores/is-lm';
 import { SIM as SIM_MF, escenarios as escMF } from './simuladores/dd-aa';
 import { SIM as SIM_AB, pasos as pasosAb } from './simuladores/mundell-fleming';
 import { etapas } from './modelos/abierta';
 import { SIM as SIM_PH, escenarios as escPH } from './simuladores/phillips';
-import { SIM as SIM_SOLOW, escenarios as escSolow } from './simuladores/solow';
 import { AUTOR_ESTANDAR, AUTOR_KO } from './simuladores/_comun';
 
 const f = (v: number, d = 2): string => fmt(v, d);
@@ -211,37 +209,6 @@ function phillips(): Teoria {
   };
 }
 
-// ------------------------------------------------------------------ Solow
-function solow(): Teoria {
-  const parametros = con(SIM_SOLOW, { choque: 'ahorro', ds: 0.15, dn: 0, dA: 0 });
-  const [b, n] = escSolow(parametros);
-  const r0 = estadoEstacionario(b);
-  const r1 = estadoEstacionario(n);
-  return {
-    titulo: 'Modelo de crecimiento de Solow',
-    conceptos: [
-      'El capital por trabajador efectivo crece mientras la inversión s·A·f(k) supere la reposición (n + g + δ)·k; se detiene en k*.',
-      'Más ahorro eleva k* e y* (efecto de nivel), pero no la tasa de crecimiento de largo plazo: esa la da el progreso técnico.',
-      'La regla de oro (f′(k) = n + g + δ, con Cobb-Douglas s = α) maximiza el consumo de estado estacionario.',
-    ],
-    formulas: [
-      '\\Delta k = s\\,A k^{\\alpha} - (n + g + \\delta)\\,k',
-      'k^{*} = \\left(\\dfrac{sA}{n + g + \\delta}\\right)^{\\frac{1}{1-\\alpha}}',
-    ],
-    ejemplo: {
-      parametros,
-      enunciado: 'Con A = 1, α = 0.5, s = 0.3, n = 0.05, g = 0.02 y δ = 0.08 (n + g + δ = 0.15), pulsa «+ Tasa de ahorro» (Δs = +0.15, s = 0.45).',
-      resultado:
-        `Inicialmente k* = ${f(r0.k)}, y* = ${f(r0.y)} y c* = ${f(r0.c)}. Con s = 0.45: k* = ${f(r1.k)}, y* = ${f(r1.y)} y c* = ${f(r1.c)}. ` +
-        `La regla de oro es s = ${f(r1.sOro)} con c = ${f(r1.cOro, 3)}.`,
-      prueba: 'Lleva Δs a +0.2 (s = 0.5): el estado estacionario coincide con la estrella de la regla de oro.',
-    },
-    fuente:
-      'modelo de Solow-Swan con función Cobb-Douglas en notación estándar; Krugman y Obstfeld (2006) no lo cubre.',
-    autor: AUTOR_ESTANDAR,
-  };
-}
-
 export function teoria(sim: string, p: Params): Teoria | null {
   switch (sim) {
     case 'is-lm':
@@ -254,8 +221,6 @@ export function teoria(sim: string, p: Params): Teoria | null {
       return daoa();
     case 'phillips':
       return phillips();
-    case 'solow':
-      return solow();
     default:
       return null;
   }
