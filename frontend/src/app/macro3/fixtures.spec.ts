@@ -22,6 +22,16 @@ import {
   transicion,
 } from './modelos/ramsey';
 
+import { resolver as resolverR90 } from './modelos/romer90';
+import { resolver as resolverSch } from './modelos/schumpeter';
+import { estadoEstacionario as ssAH, transicion as trAH } from './modelos/aghionHowitt';
+import {
+  capitalRelativo,
+  enEstado as enVen,
+  estadoEstacionario as ssVen,
+  preciosRelativos,
+} from './modelos/ventura';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Caso = { p: any; esperado: any };
 const F = fixtures as unknown as Record<string, Caso[]>;
@@ -108,5 +118,58 @@ describe('fixtures independientes · Ramsey (disparo sobre el sistema completo)'
       const tr = transicion(p, e.k0, 25, 101);
       cerca(tr[40].k, e.kT10, 1e-4, 'k(10)');
       cerca(tr[100].k, e.kT25, 1e-4, 'k(25)');
+    });
+});
+
+describe('fixtures independientes · Romer (1990) y laboratorio (monopolio y planificador numéricos)', () => {
+  for (const [i, { p, esperado: e }] of F['romer90'].entries())
+    it(`caso ${i} (${p.modelo}, ${p.politica}): g, r, g*, beneficio y cantidades`, () => {
+      const r = resolverR90(p);
+      cerca(r.g, e.g, 1e-9, 'g');
+      cerca(r.r, e.r, 1e-9, 'r');
+      cerca(r.gPlan, e.gPlan, 1e-7, 'g*');
+      cerca(r.pi, e.pi, 1e-7, 'π');
+      cerca(r.x, e.x, 1e-6, 'x');
+      if (e.xPlan !== undefined) cerca(r.xPlan, e.xPlan, 1e-6, 'x*');
+      if (e.L2 !== undefined) {
+        cerca(r.L2, e.L2, 1e-7, 'L₂');
+        cerca(r.L2Plan, e.L2Plan, 1e-6, 'L₂*');
+      }
+    });
+});
+
+describe('fixtures independientes · Schumpeter (precio límite y arbitraje numéricos)', () => {
+  for (const [i, { p, esperado: e }] of F['schumpeter'].entries())
+    it(`caso ${i}: π, n, μ, g y tipo de innovación`, () => {
+      const r = resolverSch(p);
+      expect(r.drastica).toBe(e.drastica);
+      cerca(r.pi, e.pi, 1e-9, 'π');
+      cerca(r.n, e.n, 1e-7, 'n');
+      cerca(r.mu, e.mu, 1e-8, 'μ');
+      cerca(r.g, e.g, 1e-8, 'g');
+    });
+});
+
+describe('fixtures independientes · Aghion-Howitt 5.4 (beneficio numérico y raíz de KK = RR)', () => {
+  for (const [i, { p, esperado: e }] of F['aghionHowitt'].entries())
+    it(`caso ${i}: κ*, g* y κ tras 30 períodos`, () => {
+      const r = ssAH(p);
+      cerca(r.kappa, e.kappa, 1e-8, 'κ*');
+      cerca(r.g, e.g, 1e-9, 'g*');
+      cerca(trAH(p, p.k0rel * r.kappa, 30)[30].kappa, e.kappa30, 1e-7, 'κ₃₀');
+    });
+});
+
+describe('fixtures independientes · Acemoglu-Ventura (demandas y balanza comercial numéricas, EDO)', () => {
+  for (const [i, { p, esperado: e }] of F['ventura'].entries())
+    it(`caso ${i}: términos de intercambio, productividades, k_R* y k_R(40)`, () => {
+      const v = enVen(p, p.kR0);
+      cerca(preciosRelativos(p.alpha, p.kR0), e.pf0, 1e-7, 'p_f');
+      cerca(v.A, e.A0, 1e-6, 'A');
+      cerca(v.Af, e.Af0, 1e-6, 'A_f');
+      cerca(v.g, e.g0, 1e-6, 'g');
+      cerca(v.gf, e.gf0, 1e-6, 'g_f');
+      cerca(ssVen(p).kR, e.kRss, 1e-7, 'k_R*');
+      cerca(capitalRelativo(p, p.kR0, 40), e.kR40, 1e-8, 'k_R(40)');
     });
 });

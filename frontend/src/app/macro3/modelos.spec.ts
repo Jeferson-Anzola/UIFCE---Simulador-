@@ -18,6 +18,10 @@ import { capitalEnF, capitalEstacionario, caso, resolverRomer } from './modelos/
 import { SIM as SIM_SOLOW } from './simuladores/solow';
 import { teoria } from './teoria';
 import * as R from './modelos/ramsey';
+import * as R90 from './modelos/romer90';
+import * as SCH from './modelos/schumpeter';
+import * as AH from './modelos/aghionHowitt';
+import * as VEN from './modelos/ventura';
 
 describe('Solow (movido de Macro 2)', () => {
   const p = { A: 1, alpha: 0.5, s: 0.3, delta: 0.08, n: 0.05, g: 0.02 };
@@ -256,5 +260,189 @@ describe('Ramsey-Cass-Koopmans', () => {
     const ratio = (tr[150].k - r.k) / (tr[140].k - r.k);
     expect(Math.log(ratio) / 10).toBeCloseTo(r.lambda, 3);
     expect(Math.log(2) / -r.lambda).toBeCloseTo(r.vidaMedia, 12);
+  });
+});
+
+describe('Romer (1990) y modelo de laboratorio', () => {
+  const t = {
+    modelo: 'trabajo',
+    alpha: 0.5,
+    lambda: 0.01,
+    L: 10,
+    rho: 0.02,
+    theta: 1,
+    politica: 'ninguna',
+    sI: 0,
+  };
+  const e = { ...t, modelo: 'equipo', lambda: 0.064 };
+  it('ejercicio de la ficha (trabajo): g = 2 %, g* = 8 %, L₂ = 2 y s_I* = 0.9 lleva g a g*', () => {
+    const r = R90.resolver(t);
+    expect(r.g).toBeCloseTo(0.02, 12);
+    expect(r.gPlan).toBeCloseTo(0.08, 12);
+    expect(r.L2).toBeCloseTo(2, 10);
+    expect(r.sIOpt).toBeCloseTo(0.9, 12);
+    expect(R90.resolver({ ...t, politica: 'id', sI: r.sIOpt }).g).toBeCloseTo(r.gPlan, 12);
+  });
+  it('el equilibrio de mercado está en el corte de Euler con la recta de arbitraje (varios casos)', () => {
+    for (const q of [
+      t,
+      { ...t, alpha: 0.3, theta: 2.5, L: 25 },
+      { ...t, politica: 'id', sI: 0.4 },
+      { ...t, politica: 'intermedios' },
+      e,
+      { ...e, politica: 'id', sI: 0.3, theta: 1.7 },
+    ]) {
+      const r = R90.resolver(q);
+      expect(R90.arbitraje(q, r.g)).toBeCloseTo(q.rho + q.theta * r.g, 12);
+      expect(r.r).toBeCloseTo(q.rho + q.theta * r.g, 12);
+    }
+  });
+  it('subsidio a intermedios: corrige todo en el laboratorio, pero no en Romer (1990)', () => {
+    const lab = R90.resolver({ ...e, politica: 'intermedios' });
+    expect(lab.g).toBeCloseTo(lab.gPlan, 12);
+    expect(lab.x).toBeCloseTo(lab.xPlan, 12);
+    const tr = R90.resolver({ ...t, politica: 'intermedios' });
+    expect(tr.g).toBeGreaterThan(R90.resolver(t).g);
+    expect(tr.g).toBeLessThan(tr.gPlan - 0.01);
+    expect(R90.resolver({ ...e, politica: 'id', sI: R90.resolver(e).sIOpt }).g).toBeCloseTo(
+      lab.gPlan,
+      12,
+    );
+  });
+  it('distorsión estática: por trabajador en producción, el monopolio vende α^(1/(1−α)) veces lo eficiente', () => {
+    for (const q of [t, e, { ...t, alpha: 0.7 }]) {
+      const r = R90.resolver(q);
+      const ratio = r.x / (q.L - r.L2) / (r.xPlan / (q.L - r.L2Plan));
+      expect(ratio).toBeCloseTo(Math.pow(q.alpha, 1 / (1 - q.alpha)), 12);
+      expect(ratio).toBeLessThan(1);
+    }
+  });
+  it('efecto escala: g y g* crecen con L; sin I+D rentable g = 0 y r = ρ', () => {
+    expect(R90.resolver({ ...t, L: 20 }).g).toBeGreaterThan(R90.resolver(t).g);
+    expect(R90.resolver({ ...e, L: 20 }).gPlan).toBeGreaterThan(R90.resolver(e).gPlan);
+    const nada = R90.resolver({ ...t, L: 3 });
+    expect(nada.g).toBe(0);
+    expect(nada.r).toBe(t.rho);
+  });
+  it('transversalidad: con θ < 1 y ρ pequeño se rechaza', () => {
+    expect(() => R90.resolver({ ...e, theta: 0.5, rho: 0.005, lambda: 0.1 })).toThrow(
+      /transversalidad/,
+    );
+  });
+});
+
+describe('Schumpeter (escaleras de calidad)', () => {
+  const p = { alpha: 0.5, sigma: 0.5, lambda: 0.5, L: 10, gamma: 1.25, chi: 3 };
+  it('ejercicio de la ficha: π = 0.0625, μ = 0.078125, g = 1.953 %; con χ = 1.5, g = 1.736 %', () => {
+    const r = SCH.resolver(p);
+    expect(r.pi).toBeCloseTo(0.0625, 14);
+    expect(r.mu).toBeCloseTo(0.078125, 14);
+    expect(r.g).toBeCloseTo(0.01953125, 14);
+    expect(SCH.resolver({ ...p, chi: 1.5 }).g).toBeCloseTo(0.15625 / 9, 14);
+  });
+  it('el beneficio es continuo en χ = 1/α, crece con χ por debajo y es plano por encima', () => {
+    for (const a of [0.3, 0.5, 0.7]) {
+      const u = 1 / a;
+      expect(SCH.beneficio({ alpha: a, chi: u - 1e-9 })).toBeCloseTo(
+        SCH.beneficio({ alpha: a, chi: u }),
+        7,
+      );
+      expect(SCH.beneficio({ alpha: a, chi: u * 0.8 })).toBeGreaterThan(
+        SCH.beneficio({ alpha: a, chi: u * 0.6 }),
+      );
+      expect(SCH.beneficio({ alpha: a, chi: u * 1.5 })).toBe(SCH.beneficio({ alpha: a, chi: u }));
+    }
+  });
+  it('arbitraje: el beneficio marginal en n* es exactamente 1 (el costo)', () => {
+    for (const q of [p, { ...p, sigma: 0.3, chi: 1.4 }, { ...p, lambda: 0.2, L: 3 }])
+      expect(SCH.beneficioMarginal(q, SCH.resolver(q).n)).toBeCloseTo(1, 12);
+  });
+  it('con muchos sectores ln A(T)/T se acerca a ln(1 + g); la semilla reproduce la historia', () => {
+    const r = SCH.resolver(p);
+    const s = SCH.simular(p, 200, 7, 2000, 0);
+    expect(Math.abs(s.lnA[200] / 200 - Math.log(1 + r.g))).toBeLessThan(0.002);
+    expect(Math.abs(s.innovaciones / (200 * 2000) - r.mu)).toBeLessThan(0.003);
+    expect(SCH.simular(p, 50, 3).lnA).toEqual(SCH.simular(p, 50, 3).lnA);
+    const uno = SCH.simular(p, 80, 3).lnA;
+    for (let i = 1; i < uno.length; i++)
+      expect([0, Math.log(p.gamma)].some((d) => Math.abs(uno[i] - uno[i - 1] - d) < 1e-12)).toBe(
+        true,
+      );
+  });
+  it('μ ≥ 1 se rechaza', () => {
+    expect(() => SCH.resolver({ ...p, lambda: 1, L: 200 })).toThrow(/μ/);
+  });
+});
+
+describe('Aghion-Howitt 5.4 (capital e innovación)', () => {
+  const p = { alpha: 0.5, sigma: 0.5, lambda: 0.5, gamma: 1.25, s: 0.2, delta: 0.05 };
+  it('en κ* se cortan RR y KK; RR crece y KK decrece con κ', () => {
+    const r = AH.estadoEstacionario(p);
+    expect(AH.curvaKK(p, r.kappa)).toBeCloseTo(AH.curvaRR(p, r.kappa), 12);
+    expect(r.kappa).toBeCloseTo(7.76542835943484, 8);
+    expect(AH.curvaRR(p, 2 * r.kappa)).toBeGreaterThan(AH.curvaRR(p, r.kappa));
+    expect(AH.curvaKK(p, 2 * r.kappa)).toBeLessThan(AH.curvaKK(p, r.kappa));
+  });
+  it('más ahorro sube g* y κ*; mejor I+D sube g* pero baja κ*', () => {
+    const r = AH.estadoEstacionario(p);
+    const s = AH.estadoEstacionario({ ...p, s: 0.3 });
+    const l = AH.estadoEstacionario({ ...p, lambda: 0.7 });
+    expect(s.g).toBeGreaterThan(r.g);
+    expect(s.kappa).toBeGreaterThan(r.kappa);
+    expect(l.g).toBeGreaterThan(r.g);
+    expect(l.kappa).toBeLessThan(r.kappa);
+  });
+  it('la transición converge a κ* desde abajo y desde arriba; g_t sigue la curva RR', () => {
+    const r = AH.estadoEstacionario(p);
+    for (const k0 of [0.3 * r.kappa, 2.5 * r.kappa]) {
+      const tr = AH.transicion(p, k0, 400);
+      expect(tr[400].kappa).toBeCloseTo(r.kappa, 5);
+      expect(tr[17].g).toBeCloseTo(AH.curvaRR(p, tr[17].kappa), 14);
+    }
+  });
+  it('el beneficio ajustado es el máximo de α·x^α − R·x con R = α²κ^(α−1) (derivada nula en x = κ)', () => {
+    for (const k of [0.5, 3, 20]) {
+      const R = 0.25 * Math.pow(k, -0.5);
+      const pi = (x: number) => 0.5 * Math.sqrt(x) - R * x;
+      expect(derivada(pi, k)).toBeCloseTo(0, 8);
+      expect(pi(k)).toBeCloseTo(AH.beneficioAjustado(p, k), 12);
+    }
+  });
+});
+
+describe('Acemoglu-Ventura (AK abierta)', () => {
+  const p = { alpha: 0.5, s: 0.3, sf: 0.2, delta: 0.04 };
+  it('ejercicio de la ficha: k_R* = 2.25, p_f* = 1.5 y g* = 2.12 % para los dos países', () => {
+    const r = VEN.estadoEstacionario(p);
+    expect(r.kR).toBeCloseTo(2.25, 12);
+    expect(r.pf).toBeCloseTo(1.5, 12);
+    expect(r.g).toBeCloseTo(r.gMundial, 12);
+    expect(r.gf).toBeCloseTo(r.gMundial, 12);
+    expect(r.gMundial).toBeCloseTo(0.25 * Math.sqrt(0.06) - 0.04, 12);
+  });
+  it('la solución exacta k_R(t) cumple la EDO y converge a k_R*', () => {
+    for (const q of [p, { alpha: 0.3, s: 0.15, sf: 0.4, delta: 0.02 }])
+      for (const k0 of [0.3, 1, 6]) {
+        const f = (t: number) => Math.log(VEN.capitalRelativo(q, k0, t));
+        for (const t of [0, 5, 37]) {
+          const e = VEN.enEstado(q, VEN.capitalRelativo(q, k0, t));
+          expect(derivada(f, t)).toBeCloseTo(e.g - e.gf, 7);
+        }
+        expect(VEN.capitalRelativo(q, k0, 2000)).toBeCloseTo(VEN.estadoEstacionario(q).kR, 8);
+      }
+  });
+  it('vida media: la brecha de ln u se reduce a la mitad cerca de k_R*', () => {
+    const r = VEN.estadoEstacionario(p);
+    const a = (1 - p.alpha) / 2;
+    const brecha = (t: number) => Math.log(VEN.capitalRelativo(p, r.kR * 1.001, t) / r.kR) * a;
+    expect(brecha(r.vidaMedia) / brecha(0)).toBeCloseTo(0.5, 3);
+  });
+  it('la trayectoria: ln K − ln K_f = ln k_R y ambas tasas tienden a g*', () => {
+    const tr = VEN.trayectoria(p, 1, 300);
+    for (const x of [tr[0], tr[50], tr[200]])
+      expect(x.lnK - x.lnKf).toBeCloseTo(Math.log(x.kR), 12);
+    const fin = tr[tr.length - 1];
+    expect(fin.g).toBeCloseTo(VEN.estadoEstacionario(p).gMundial, 5);
+    expect((tr[200].lnKf - tr[199].lnKf) / (tr[200].t - tr[199].t)).toBeCloseTo(tr[200].gf, 4);
   });
 });

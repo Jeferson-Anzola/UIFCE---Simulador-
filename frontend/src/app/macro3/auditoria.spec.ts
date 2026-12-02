@@ -14,6 +14,11 @@ import * as SOLOW from './simuladores/solow';
 import * as AKT from './simuladores/ak-tecnologia';
 import { consumoSilla, estadoEstacionario as ssR, locusK, sendaSilla } from './modelos/ramsey';
 import { escenariosRamsey } from './simuladores/_ramsey';
+import * as R90 from './modelos/romer90';
+import * as SCH from './modelos/schumpeter';
+import * as AH from './modelos/aghionHowitt';
+import * as VEN from './modelos/ventura';
+import { escenariosAH } from './simuladores/aghion-howitt';
 
 const M3 = () => CARGADORES['macro3'];
 const esError = (r: Simulacion) => JSON.stringify(r.panel).includes('"nivel":"error"');
@@ -225,5 +230,82 @@ describe('Pasada 3 · Ramsey: diagrama de fases y saltos', () => {
     const r = d.calcular({ ...d.defecto, rho: 0.01, n: 0.02 });
     expect(esError(r)).toBe(true);
     expect(JSON.stringify(r.panel)).toContain('transversalidad');
+  });
+});
+
+describe('Pasada 4 · bloque 3: ideas, innovación y economía abierta', () => {
+  it('Romer (1990): los marcadores de mercado y planificador son la solución del motor y están sobre Euler', async () => {
+    const d = await M3()['romer90']();
+    for (const cambios of [
+      {},
+      { politica: 'id', sI: 0.5 },
+      { politica: 'intermedios' },
+      { modelo: 'equipo', lambda: 0.064 },
+    ]) {
+      const p: any = { ...d.defecto, ...cambios };
+      const r = R90.resolver(p);
+      const s = d.calcular(p);
+      const m = marcador(s, 'Mercado');
+      const pl = marcador(s, 'Planificador');
+      expect(m.x[0]).toBeCloseTo(r.g, 12);
+      expect(m.y[0]).toBeCloseTo(p.rho + p.theta * r.g, 12);
+      expect(pl.x[0]).toBeCloseTo(r.gPlan, 12);
+      expect(pl.y[0]).toBeCloseTo(R90.rendimientoSocial(p), 12);
+      // La recta de arbitraje dibujada pasa por el punto de mercado.
+      const arb = s.fig.data.find(
+        (t) =>
+          String(t.name).startsWith('Rendimiento privado de') ||
+          String(t.name).startsWith('Rendimiento privado del'),
+      );
+      const i = arb.x.findIndex((x: number) => x >= r.g);
+      if (i > 0) expect(arb.y[i]).toBeCloseTo(R90.arbitraje(p, arb.x[i]), 12);
+    }
+  });
+  it('Schumpeter: n* está donde la curva verde vale 1 y la senda de un sector sube a saltos de ln γ', async () => {
+    const d = await M3()['schumpeter']();
+    const p: any = d.defecto;
+    const s = d.calcular(p);
+    const r = SCH.resolver(p);
+    expect(marcador(s, 'Investigación de equilibrio').x[0]).toBeCloseTo(r.n, 12);
+    const ln = s.fig.data.find((t) => t.name === 'ln A del sector');
+    const saltos = ln.y
+      .slice(1)
+      .map((v: number, i: number) => v - ln.y[i])
+      .filter((x: number) => x > 0);
+    for (const x of saltos) expect(x).toBeCloseTo(Math.log(p.gamma), 12);
+    const muchos = d.calcular({ ...p, sectores: 'muchos' });
+    expect(muchos.fig.data.some((t) => t.name === 'ln A promedio')).toBe(true);
+  });
+  it('Aghion-Howitt: la estrella es el corte RR = KK; con choque de ahorro E₀ queda atrás y g* sube', async () => {
+    const d = await M3()['aghion-howitt']();
+    const s = d.calcular(d.defecto);
+    const r = AH.estadoEstacionario(escenariosAH(d.defecto)[1]);
+    const e = marcador(s, 'Estado estacionario');
+    expect(e.x[0]).toBeCloseTo(r.kappa, 10);
+    expect(e.y[0]).toBeCloseTo(r.g, 12);
+    const p = pulsar(d, d.defecto, 'ahorro');
+    p['escenario'] = 'choque';
+    const c = d.calcular(p);
+    const [b, n] = escenariosAH(p);
+    expect(n.s).toBeCloseTo(b.s + 0.1, 12);
+    expect(marcador(c, 'Estado estacionario inicial').x[0]).toBeCloseTo(
+      AH.estadoEstacionario(b).kappa,
+      10,
+    );
+    expect(marcador(c, 'Estado estacionario').y[0]).toBeGreaterThan(r.g);
+  });
+  it('Ventura: la estrella es (p_f*, A*) y con términos fijos las tasas no cambian en el tiempo', async () => {
+    const d = await M3()['ventura']();
+    const p: any = d.defecto;
+    const ss = VEN.estadoEstacionario(p);
+    const s = d.calcular(p);
+    const e = marcador(s, 'Doméstico a largo plazo');
+    expect(e.x[0]).toBeCloseTo(ss.pf, 12);
+    expect(e.y[0]).toBeCloseTo(ss.A, 12);
+    const f = d.calcular({ ...p, terminos: 'fijos' });
+    const g = f.fig.data.find((t) => t.name === 'Doméstico g');
+    expect(Math.max(...g.y) - Math.min(...g.y)).toBeLessThan(1e-15);
+    const gf = d.calcular({ ...p, T: 200 }).fig.data.find((t) => t.name === 'Doméstico g');
+    expect(gf.y[gf.y.length - 1]).toBeCloseTo(ss.gMundial, 4);
   });
 });

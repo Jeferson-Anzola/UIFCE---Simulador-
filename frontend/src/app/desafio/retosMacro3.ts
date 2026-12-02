@@ -23,11 +23,23 @@ import { escenarios as escAKT } from '../macro3/simuladores/ak-tecnologia';
 import { frankel, romer } from '../macro3/simuladores/romer86';
 import { estadoEstacionario as ssRamsey } from '../macro3/modelos/ramsey';
 import { escenariosRamsey } from '../macro3/simuladores/_ramsey';
+import { resolver as resolverR90 } from '../macro3/modelos/romer90';
+import { resolver as resolverSch } from '../macro3/modelos/schumpeter';
+import { estadoEstacionario as ssAH } from '../macro3/modelos/aghionHowitt';
+import { capitalRelativo, estadoEstacionario as ssVen } from '../macro3/modelos/ventura';
+import { params as paramsR90 } from '../macro3/simuladores/romer90';
+import { params as paramsSch } from '../macro3/simuladores/schumpeter';
+import { escenariosAH } from '../macro3/simuladores/aghion-howitt';
+import { params as paramsV } from '../macro3/simuladores/ventura';
 import { Reto } from './motor';
 
 const solow = (p: Params) => estadoEstacionario(escSolow(p as any)[1]);
 const akt = (p: Params) => resolverAKT(escAKT(p as any)[1]);
 const ramsey = (p: Params) => ssRamsey(escenariosRamsey(p)[1]);
+const r90 = (p: Params) => resolverR90(paramsR90(p as any));
+const sch = (p: Params) => resolverSch(paramsSch(p as any));
+const ah = (p: Params) => ssAH(escenariosAH(p)[1]);
+const ven = (p: Params) => ssVen(paramsV(p as any));
 const brechaAK = (p: Params): number => {
   const q = p as any;
   const a = trayAK(pais(q, 1), 1, q.T, 2);
@@ -469,5 +481,303 @@ export const RETOS_MACRO3: Reto[] = [
     explicacion:
       'El crecimiento por persona en la SCE es x, así que Δx = +0.02. Luego r* = ρ + θx = ρ + 0.06 = 0.08 exige ρ = 0.02, es decir Δρ = −0.01.',
     pista: 'Primero lleva x a 0.03; después ajusta ρ con r* = ρ + θx.',
+  },
+  // Romer (1990) con trabajo: g = (αλL − ρ)/(θ + α) = 2 % y g* = (λL − ρ)/θ = 8 %
+  {
+    id: 'm3-r90-1',
+    materia: 'macro3',
+    sim: 'romer90',
+    dificultad: 'Básico',
+    titulo: 'El subsidio que iguala al planificador',
+    enunciado:
+      'El mercado crece al 2 % y el planificador al 8 %. Elige el subsidio a la I+D s_I que hace crecer al mercado como el planificador.',
+    inicial: { politica: 'id', sI: 0 },
+    controles: ['sI'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento de mercado g',
+        meta: 0.08,
+        decimales: 4,
+        medir: (p) => r90(p).g,
+        zona: { eje: 'x', panel: '' },
+      },
+    ],
+    solucion: { sI: 0.9 },
+    explicacion:
+      'Con subsidio, el arbitraje es r = αλL₁/(1 − s_I) y la fórmula del óptimo da s_I* = 1 − α[(θ − 1)λL + ρ]/(θλL) = 1 − 0.5·0.02/0.1 = 0.9. El subsidio es enorme porque corrige a la vez el monopolio y el conocimiento que el inventor regala a los demás.',
+    pista: 'Sube s_I hasta que el diamante dorado alcance la estrella naranja.',
+  },
+  {
+    id: 'm3-r90-2',
+    materia: 'macro3',
+    sim: 'romer90',
+    dificultad: 'Intermedio',
+    titulo: 'Un laboratorio más productivo',
+    enunciado:
+      'En el modelo de laboratorio la economía crece al 2 %. Ajusta la productividad de la I+D λ para que el mercado crezca al 4 %.',
+    inicial: { modelo: 'equipo', lambda: 0.064 },
+    controles: ['lambda'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento de mercado g',
+        meta: 0.04,
+        decimales: 4,
+        medir: (p) => r90(p).g,
+        zona: { eje: 'x', panel: '' },
+      },
+    ],
+    solucion: { lambda: 0.096 },
+    explicacion:
+      'En el laboratorio g = (λπ − ρ)/θ con π = (1 − α)α^((1+α)/(1−α))L = 0.625. Para g = 0.04 hace falta λπ = 0.06, es decir λ = 0.096.',
+    pista: 'La recta verde del panel A es λπ: súbela hasta que Euler la corte en g = 0.04.',
+  },
+  {
+    id: 'm3-r90-3',
+    materia: 'macro3',
+    sim: 'romer90',
+    dificultad: 'Avanzado',
+    titulo: 'Crecer por escala',
+    enunciado:
+      'Sin política, ¿qué población L necesitaría el mercado para crecer al 8 %, lo mismo que hoy crece el planificador con L = 10?',
+    inicial: {},
+    controles: ['L'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento de mercado g',
+        meta: 0.08,
+        decimales: 4,
+        medir: (p) => r90(p).g,
+        zona: { eje: 'y', panel: '2' },
+      },
+    ],
+    solucion: { L: 28 },
+    explicacion:
+      'De g = (αλL − ρ)/(θ + α) = 0.08 sale 0.005·L − 0.02 = 0.12, así que L = 28. Es el efecto escala: casi triplicar la población compensa las distorsiones, una predicción que los datos no respaldan.',
+    pista: 'Mueve L y sigue la curva dorada del panel B.',
+  },
+  // Schumpeter: π = 0.0625, μ = 0.078 y g = μ(γ − 1) = 1.95 %
+  {
+    id: 'm3-sch-1',
+    materia: 'macro3',
+    sim: 'schumpeter',
+    dificultad: 'Básico',
+    titulo: 'Innovaciones más grandes',
+    enunciado:
+      'Hoy la productividad crece en promedio 1.95 % por período. Ajusta el tamaño de las innovaciones γ para que el crecimiento esperado sea 3.91 %.',
+    inicial: {},
+    controles: ['gamma'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento esperado g',
+        meta: 0.0390625,
+        decimales: 4,
+        medir: (p) => sch(p).g,
+        zona: { eje: 'y', panel: '3' },
+      },
+    ],
+    solucion: { gamma: 1.5 },
+    explicacion:
+      'La frecuencia μ = 0.078125 no depende de γ, así que g = μ(γ − 1) = 0.0390625 exige γ − 1 = 0.5. Duplicar el salto de cada innovación duplica el crecimiento.',
+    pista: 'Mueve γ y mira la línea naranja del panel B.',
+  },
+  {
+    id: 'm3-sch-2',
+    materia: 'macro3',
+    sim: 'schumpeter',
+    dificultad: 'Intermedio',
+    titulo: 'Más competencia, menos innovación',
+    enunciado:
+      'Una franja competitiva más eficiente reduce su costo χ. ¿Con qué χ cae el crecimiento esperado a 1.74 %?',
+    inicial: {},
+    controles: ['chi'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento esperado g',
+        meta: 0.15625 / 9,
+        decimales: 5,
+        medir: (p) => sch(p).g,
+        zona: { eje: 'y', panel: '3' },
+      },
+    ],
+    solucion: { chi: 1.5 },
+    explicacion:
+      'Por debajo de χ = 1/α = 2 el monopolista cobra χ y gana π = (χ − 1)(α/χ)² = 0.0556 con χ = 1.5. Entonces μ = σλ²πL = 0.0694 y g = μ·0.25 = 1.74 %.',
+    pista: 'Baja χ por debajo del umbral 1/α y mira el panel C.',
+  },
+  {
+    id: 'm3-sch-3',
+    materia: 'macro3',
+    sim: 'schumpeter',
+    dificultad: 'Avanzado',
+    titulo: 'Patentes y tamaño de mercado',
+    enunciado:
+      'La competencia dejó χ = 1.5. Combina la protección de la propiedad χ y el tamaño del mercado L para que el crecimiento esperado vuelva a 3.91 %.',
+    inicial: { chi: 1.5 },
+    controles: ['chi', 'L'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento esperado g',
+        meta: 0.0390625,
+        decimales: 4,
+        medir: (p) => sch(p).g,
+        zona: { eje: 'y', panel: '3' },
+      },
+    ],
+    solucion: { chi: 2, L: 20 },
+    explicacion:
+      'Con χ ≥ 1/α = 2 la innovación vuelve a ser drástica y π = 0.0625; como μ = σλ²πL es proporcional a L, hace falta L = 20 para duplicar μ. Así g = 0.15625·0.25 = 3.91 %, y χ por encima de 2 ya no añade nada.',
+    pista: 'Primero devuelve χ al umbral 1/α; luego usa el efecto escala.',
+  },
+  // Aghion-Howitt 5.4: κ* = 7.77 y g* = 2.18 %
+  {
+    id: 'm3-ah-1',
+    materia: 'macro3',
+    sim: 'aghion-howitt',
+    dificultad: 'Básico',
+    titulo: 'Ahorrar para crecer',
+    enunciado:
+      'En Solow el ahorro no cambia el crecimiento de largo plazo. Aquí sí: ajusta s para que g* = 2.95 %.',
+    inicial: {},
+    controles: ['s'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento de largo plazo g*',
+        meta: 0.029486236794258415,
+        decimales: 4,
+        medir: (p) => ah(p).g,
+        zona: { eje: 'y', panel: '' },
+      },
+    ],
+    solucion: { s: 0.3 },
+    explicacion:
+      'Más ahorro desplaza la curva KK a la derecha y el corte con RR se da con κ* = 14.24. Con más capital por trabajador efectivo el beneficio del innovador α(1 − α)κ^α es mayor, se investiga más y g* sube a 2.95 %.',
+    pista: 'Sube s y sigue la estrella sobre la curva verde RR.',
+  },
+  {
+    id: 'm3-ah-2',
+    materia: 'macro3',
+    sim: 'aghion-howitt',
+    dificultad: 'Intermedio',
+    titulo: 'Una mejor I+D',
+    enunciado:
+      'Desde el estado estacionario, aplica un cambio permanente en la productividad de la investigación Δλ que lleve el crecimiento de largo plazo a g* = 3.57 %.',
+    inicial: { escenario: 'choque', choque: 'manual' },
+    controles: ['dlambda'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento de largo plazo g*',
+        meta: 0.0357247890074556,
+        decimales: 4,
+        medir: (p) => ah(p).g,
+        zona: { eje: 'y', panel: '' },
+      },
+    ],
+    solucion: { dlambda: 0.2 },
+    explicacion:
+      'Con λ = 0.7 la curva RR sube y corta a KK en g* = 3.57 %. El capital por trabajador efectivo cae de 7.77 a 5.44 porque la productividad A ahora crece más rápido que el capital.',
+    pista: 'Δλ mueve RR hacia arriba; mira el nuevo corte E₁.',
+  },
+  {
+    id: 'm3-ah-3',
+    materia: 'macro3',
+    sim: 'aghion-howitt',
+    dificultad: 'Avanzado',
+    titulo: 'Ahorro e I+D a la vez',
+    enunciado:
+      'Combina la tasa de ahorro s y la productividad de la investigación λ para lograr a largo plazo κ* = 11.56 y g* = 3.82 %.',
+    inicial: {},
+    controles: ['s', 'lambda'],
+    objetivos: [
+      {
+        etiqueta: 'Capital por trabajador efectivo κ*',
+        meta: 11.557312314718978,
+        decimales: 2,
+        medir: (p) => ah(p).kappa,
+        zona: { eje: 'x', panel: '' },
+      },
+      {
+        etiqueta: 'Crecimiento de largo plazo g*',
+        meta: 0.03824555320336758,
+        decimales: 4,
+        medir: (p) => ah(p).g,
+        zona: { eje: 'y', panel: '' },
+      },
+    ],
+    solucion: { s: 0.3, lambda: 0.6 },
+    explicacion:
+      'El ahorro mueve KK a la derecha (más κ y más g) y la mejor I+D sube RR (más g y menos κ). Con s = 0.3 y λ = 0.6 el corte queda en κ* = 11.56 y g* = 3.82 %.',
+    pista: 'Primero usa s para subir κ*; luego λ para afinar g*.',
+  },
+  // Acemoglu-Ventura: B = 0.25, k_R* = 2.25 y g* = 2.12 %
+  {
+    id: 'm3-ven-1',
+    materia: 'macro3',
+    sim: 'ventura',
+    dificultad: 'Básico',
+    titulo: 'Dos países iguales',
+    enunciado:
+      'Hoy el país doméstico termina con 2.25 veces el capital del extranjero. Ajusta el ahorro extranjero s_f para que a largo plazo tengan el mismo capital (k_R* = 1).',
+    inicial: {},
+    controles: ['sf'],
+    objetivos: [
+      {
+        etiqueta: 'Capital relativo de largo plazo k_R*',
+        meta: 1,
+        decimales: 3,
+        medir: (p) => ven(p).kR,
+      },
+    ],
+    solucion: { sf: 0.3 },
+    explicacion:
+      'k_R* = (s/s_f)^(1/(1−α)) vale 1 solo si s_f = s = 0.3. Las diferencias de capital de largo plazo vienen solo de las diferencias de ahorro.',
+    pista: 'Iguala los ahorros de los dos países.',
+  },
+  {
+    id: 'm3-ven-2',
+    materia: 'macro3',
+    sim: 'ventura',
+    dificultad: 'Intermedio',
+    titulo: 'El ahorro de uno, el crecimiento de todos',
+    enunciado:
+      'Ajusta el ahorro doméstico s para que el mundo entero crezca a largo plazo al 3.5 %.',
+    inicial: {},
+    controles: ['s'],
+    objetivos: [
+      {
+        etiqueta: 'Crecimiento mundial g*',
+        meta: 0.035,
+        decimales: 4,
+        medir: (p) => ven(p).gMundial,
+        zona: { eje: 'y', panel: '2' },
+      },
+    ],
+    solucion: { s: 0.45 },
+    explicacion:
+      'g* = B·√(s·s_f) − δ = 0.25·√(0.2·s) − 0.04 = 0.035 exige √(0.2·s) = 0.3, es decir s = 0.45. Por el comercio, el ahorro doméstico también acelera al extranjero: los dos crecen al 3.5 %.',
+    pista: 'Sube s y mira la línea dorada del panel B.',
+  },
+  {
+    id: 'm3-ven-3',
+    materia: 'macro3',
+    sim: 'ventura',
+    dificultad: 'Avanzado',
+    titulo: 'La brecha que se cierra',
+    enunciado:
+      'Elige el capital relativo inicial k_R(0) para que tras 40 períodos el capital relativo sea k_R(40) = 2.664, por encima de su nivel de largo plazo 2.25.',
+    inicial: {},
+    controles: ['kR0'],
+    objetivos: [
+      {
+        etiqueta: 'Capital relativo k_R(40)',
+        meta: 2.66372400140363,
+        decimales: 3,
+        medir: (p) => capitalRelativo(paramsV(p as any), (p as any).kR0, 40),
+      },
+    ],
+    solucion: { kR0: 4 },
+    explicacion:
+      'k_R converge a 2.25 con la solución exacta v(t) = (v₀ + tanh ωt)/(1 + v₀·tanh ωt), con v = (k_R/k_R*)^((1−α)/2) y ω = 0.0153. Partiendo de k_R(0) = 4 la brecha se cierra en parte y en t = 40 queda k_R = 2.664.',
+    pista:
+      'Como k_R(40) está por encima de 2.25, el país debe partir con mucho más capital que el extranjero.',
   },
 ];

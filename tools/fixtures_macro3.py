@@ -176,6 +176,143 @@ def ramsey(p):
     }
 
 
+# ---------------------------------------------------------------- Romer (1990) y laboratorio
+def _monopolio(a, L1, subsidio_intermedios, techo=None):
+    """Cantidad y beneficio del monopolista por optimización numérica (costo unitario 1)."""
+    # Los productores finales pagan α·p si hay subsidio a intermedios; su demanda es p·factor = α·L1^(1−α)·x^(α−1).
+    factor = a if subsidio_intermedios else 1.0
+    precio = lambda x: a * L1 ** (1 - a) * x ** (a - 1) / factor
+    res = minimize_scalar(lambda lx: -((precio(math.exp(lx)) - 1) * math.exp(lx)), bounds=(-40, 40), method="bounded",
+                          options={"xatol": 1e-13})
+    x = math.exp(res.x)
+    return x, (precio(x) - 1) * x
+
+
+def romer90(p):
+    a, lam, L, rho, th = p["alpha"], p["lambda"], p["L"], p["rho"], p["theta"]
+    pol, sI = p["politica"], p.get("sI", 0.0)
+    inter = pol == "intermedios"
+    sub = sI if pol == "id" else 0.0
+    if p["modelo"] == "equipo":
+        x, pi = _monopolio(a, L, inter)
+        r = lam * pi / (1 - sub)
+        g = max(0.0, (r - rho) / th)
+        # Planificador: Ψ = max_x (L^(1−α) x^α − x), y el rendimiento social de la I+D es λΨ.
+        res = minimize_scalar(lambda lx: -(L ** (1 - a) * math.exp(lx) ** a - math.exp(lx)), bounds=(-40, 40),
+                              method="bounded", options={"xatol": 1e-13})
+        psi = -res.fun
+        gp = (lam * psi - rho) / th
+        return {"g": g, "r": r if g > 0 else rho, "gPlan": gp, "pi": pi, "x": x, "xPlan": math.exp(res.x)}
+    # Romer (1990) con trabajo en I+D: equilibrio por raíz en g de Euler = arbitraje.
+    def arbitraje(g):
+        L1 = L - g / lam
+        x, pi = _monopolio(a, L1, inter)
+        # salario = producto marginal de L1 por variedad: (1 − α) L1^(−α) x^α
+        w = (1 - a) * L1 ** (-a) * x ** a
+        return lam * pi / (w * (1 - sub))
+    h = lambda g: arbitraje(g) - (rho + th * g)
+    g = brentq(h, 0.0, lam * L * (1 - 1e-9), xtol=1e-15) if h(0.0) > 0 else 0.0
+    # Planificador: asignación constante de L1 que maximiza la utilidad de la senda (forma cerrada de la
+    # integral para C = Ψ·M·L1 con Ṁ = λM(L − L1)); se optimiza numéricamente sobre L1.
+    psi = (1 - a) * a ** (a / (1 - a))
+
+    def utilidad(L1):
+        gg = lam * (L - L1)
+        if abs(th - 1) < 1e-12:
+            return math.log(psi * L1) / rho + gg / rho ** 2
+        den = rho - (1 - th) * gg
+        if den <= 0:
+            return -1e300
+        return (psi * L1) ** (1 - th) / ((1 - th) * den)
+    res = minimize_scalar(lambda L1: -utilidad(L1), bounds=(1e-9, L), method="bounded", options={"xatol": 1e-14})
+    gp = lam * (L - res.x)
+    xm, pim = _monopolio(a, L - g / lam, inter)
+    return {"g": g, "r": rho + th * g, "gPlan": gp, "L2": g / lam, "L2Plan": gp / lam, "pi": pim, "x": xm}
+
+
+# ---------------------------------------------------------------- Schumpeter (cap. 4)
+def schumpeter(p):
+    a, sg, lam, L, gam, chi = p["alpha"], p["sigma"], p["lambda"], p["L"], p["gamma"], p["chi"]
+    # Monopolista con precio límite χ (por unidad de A·L = 1): p(x) = α x^(α−1), elige x con p ≤ χ.
+    precio = lambda x: a * x ** (a - 1)
+    x_lim = (a / chi) ** (1 / (1 - a))  # cantidad a la que p = χ
+    res = minimize_scalar(lambda lx: -((precio(math.exp(lx)) - 1) * math.exp(lx)), bounds=(math.log(x_lim), 40),
+                          method="bounded", options={"xatol": 1e-13})
+    cand = [math.exp(res.x), x_lim]
+    pi = max((precio(x) - 1) * x for x in cand)
+    # Investigación: maximiza λ n^σ π L − n.
+    rn = minimize_scalar(lambda ln_: -(lam * math.exp(ln_) ** sg * pi * L - math.exp(ln_)), bounds=(-60, 20),
+                         method="bounded", options={"xatol": 1e-13})
+    n = math.exp(rn.x)
+    mu = lam * n ** sg
+    return {"pi": pi, "n": n, "mu": mu, "g": mu * (gam - 1), "drastica": chi >= 1 / a}
+
+
+# ---------------------------------------------------------------- Aghion-Howitt 5.4
+def aghion_howitt(p):
+    a, sg, lam, gam, s, d = p["alpha"], p["sigma"], p["lambda"], p["gamma"], p["s"], p["delta"]
+
+    def g_de(k):
+        # Beneficio del monopolista por unidad de A con renta del capital R = α² k^(α−1) (equilibrio en el
+        # mercado de capital), obtenido maximizando α x^α − R x numéricamente.
+        R = a * a * k ** (a - 1)
+        res = minimize_scalar(lambda lx: -(a * math.exp(lx) ** a - R * math.exp(lx)), bounds=(-60, 60),
+                              method="bounded", options={"xatol": 1e-13})
+        pi = -res.fun
+        rn = minimize_scalar(lambda ln_: -(lam * math.exp(ln_) ** sg * pi - math.exp(ln_)), bounds=(-80, 20),
+                             method="bounded", options={"xatol": 1e-13})
+        return min(lam * math.exp(rn.x) ** sg, 1.0) * (gam - 1)
+    k = brentq(lambda k: s * k ** (a - 1) - d - g_de(k), 1e-6, 1e6, xtol=1e-13)
+    k0 = p["k0rel"] * k
+    kk = k0
+    for _ in range(30):
+        g = g_de(kk)
+        kk = ((1 - d) * kk + s * kk ** a) / (1 + g)
+    return {"kappa": k, "g": g_de(k), "kappa30": kk}
+
+
+# ---------------------------------------------------------------- Acemoglu-Ventura (A&H 2.5)
+def _demandas(Kp, a, precio_propio, precio_ajeno):
+    """Máximo de Y − p₁X₁ − p₂X₂ con Y = K^α(X₁^½X₂^½)^(1−α), por optimización anidada en logaritmos."""
+    def interior(lx1):
+        X1 = math.exp(lx1)
+        r = minimize_scalar(lambda l2: -(Kp ** a * (X1 ** 0.5 * math.exp(l2) ** 0.5) ** (1 - a) - precio_ajeno * math.exp(l2)),
+                            bounds=(-60, 60), method="bounded", options={"xatol": 1e-13})
+        return r.x, -r.fun - precio_propio * X1
+    r = minimize_scalar(lambda l1: -interior(l1)[1], bounds=(-60, 60), method="bounded", options={"xatol": 1e-13})
+    X1 = math.exp(r.x)
+    X2 = math.exp(interior(r.x)[0])
+    return X1, X2, Kp ** a * (X1 ** 0.5 * X2 ** 0.5) ** (1 - a)
+
+
+def ventura(p):
+    a, s, sf, d = p["alpha"], p["s"], p["sf"], p["delta"]
+    kR0 = p["kR0"]
+
+    def balanza(lpf):
+        pf = math.exp(lpf)
+        # Doméstico (unidades del bien doméstico): su intermedio cuesta 1, el extranjero pf.
+        _, Xf, _ = _demandas(kR0, a, 1.0, pf)
+        # Extranjero (unidades del bien extranjero, K_f = 1): el intermedio doméstico cuesta 1/pf.
+        _, Xd, _ = _demandas(1.0, a, 1.0, 1.0 / pf)
+        return math.log(pf * Xf) - math.log(Xd)
+    pf = math.exp(brentq(balanza, -20, 20, xtol=1e-12))
+    _, _, Y = _demandas(kR0, a, 1.0, pf)
+    _, _, Yf = _demandas(1.0, a, 1.0, 1.0 / pf)
+    A0, Af0 = Y / kR0, Yf
+    # k̇_R/k_R = s·A − s_f·A_f con A y A_f por el equilibrio comercial en cada instante (ODE independiente
+    # de la solución tanh del motor; aquí se usa la productividad hallada numéricamente, escalada en k_R).
+    e = (1 - a) / 2
+
+    def f(t, y):
+        kR = math.exp(y[0])
+        return [s * A0 * (kR / kR0) ** (-e) - sf * Af0 * (kR / kR0) ** e]
+    sol = integrar(f, [math.log(kR0)], 60.0)
+    kRss = brentq(lambda lk: f(0, [lk])[0], -30, 30, xtol=1e-14)
+    return {"pf0": pf, "A0": A0, "Af0": Af0, "g0": s * A0 - d, "gf0": sf * Af0 - d, "kRss": math.exp(kRss),
+            "kR40": float(math.exp(sol.sol(40.0)[0]))}
+
+
 CASOS = {
     "solow": [
         {"A": 1, "alpha": 0.5, "s": 0.3, "delta": 0.08, "n": 0.05, "g": 0.02},
@@ -212,9 +349,34 @@ CASOS = {
         {"A": 1.5, "alpha": 0.3, "delta": 0.04, "n": 0.02, "rho": 0.04, "theta": 1, "x": 0.02, "k0rel": 1.6},
         {"A": 0.8, "alpha": 0.4, "delta": 0.08, "n": 0.0, "rho": 0.02, "theta": 0.6, "x": 0.03, "k0rel": 0.2},
     ],
+    "romer90": [
+        {"modelo": "trabajo", "alpha": 0.5, "lambda": 0.01, "L": 10, "rho": 0.02, "theta": 1, "politica": "ninguna", "sI": 0},
+        {"modelo": "trabajo", "alpha": 0.4, "lambda": 0.01, "L": 12, "rho": 0.03, "theta": 2, "politica": "id", "sI": 0.5},
+        {"modelo": "trabajo", "alpha": 0.5, "lambda": 0.01, "L": 10, "rho": 0.02, "theta": 1.5, "politica": "intermedios", "sI": 0},
+        {"modelo": "equipo", "alpha": 0.5, "lambda": 0.064, "L": 10, "rho": 0.02, "theta": 1, "politica": "ninguna", "sI": 0},
+        {"modelo": "equipo", "alpha": 0.4, "lambda": 0.05, "L": 8, "rho": 0.03, "theta": 1.5, "politica": "id", "sI": 0.3},
+        {"modelo": "equipo", "alpha": 0.5, "lambda": 0.064, "L": 10, "rho": 0.02, "theta": 2, "politica": "intermedios", "sI": 0},
+    ],
+    "schumpeter": [
+        {"alpha": 0.5, "sigma": 0.5, "lambda": 0.5, "L": 10, "gamma": 1.25, "chi": 3},
+        {"alpha": 0.5, "sigma": 0.5, "lambda": 0.5, "L": 10, "gamma": 1.25, "chi": 1.5},
+        {"alpha": 0.3, "sigma": 0.6, "lambda": 0.3, "L": 5, "gamma": 1.5, "chi": 2},
+    ],
+    "aghionHowitt": [
+        {"alpha": 0.5, "sigma": 0.5, "lambda": 0.5, "gamma": 1.25, "s": 0.2, "delta": 0.05, "k0rel": 0.5},
+        {"alpha": 0.3, "sigma": 0.4, "lambda": 0.8, "gamma": 1.1, "s": 0.25, "delta": 0.06, "k0rel": 2},
+        {"alpha": 0.6, "sigma": 0.5, "lambda": 0.3, "gamma": 1.4, "s": 0.15, "delta": 0.03, "k0rel": 1.2},
+    ],
+    "ventura": [
+        {"alpha": 0.5, "s": 0.3, "sf": 0.2, "delta": 0.04, "kR0": 1},
+        {"alpha": 0.4, "s": 0.25, "sf": 0.15, "delta": 0.03, "kR0": 0.5},
+        {"alpha": 0.6, "s": 0.2, "sf": 0.3, "delta": 0.05, "kR0": 3},
+    ],
 }
 
-FUNCIONES = {"solow": solow, "ak": ak, "akOptimo": ak_optimo, "frankel": frankel, "romer86": romer86, "ramsey": ramsey}
+FUNCIONES = {"solow": solow, "ak": ak, "akOptimo": ak_optimo, "frankel": frankel, "romer86": romer86, "ramsey": ramsey,
+             "romer90": romer90, "schumpeter": schumpeter, "aghionHowitt": aghion_howitt, "ventura": ventura}
+
 
 
 def main():

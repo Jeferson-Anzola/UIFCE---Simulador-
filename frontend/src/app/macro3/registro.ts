@@ -8,4 +8,8 @@ export const CARGADORES_MACRO3: Record<string, () => Promise<SimuladorDef>> = {
   romer86: () => import('./simuladores/romer86').then((m) => m.SIM),
   ramsey: () => import('./simuladores/ramsey').then((m) => m.SIM),
   'ramsey-tecnologia': () => import('./simuladores/ramsey-tecnologia').then((m) => m.SIM),
+  romer90: () => import('./simuladores/romer90').then((m) => m.SIM),
+  schumpeter: () => import('./simuladores/schumpeter').then((m) => m.SIM),
+  'aghion-howitt': () => import('./simuladores/aghion-howitt').then((m) => m.SIM),
+  ventura: () => import('./simuladores/ventura').then((m) => m.SIM),
 };

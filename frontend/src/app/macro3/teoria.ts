@@ -16,7 +16,15 @@ import { estadoEstacionario as ssRamsey, transicion as trRamsey } from './modelo
 import { SIM as SIM_RAM } from './simuladores/ramsey';
 import { SIM as SIM_RAMT } from './simuladores/ramsey-tecnologia';
 import { escenariosRamsey } from './simuladores/_ramsey';
-import { AUTOR_SALA } from './simuladores/_comun';
+import { resolver as resolverR90 } from './modelos/romer90';
+import { resolver as resolverSch } from './modelos/schumpeter';
+import { estadoEstacionario as ssAH, transicion as trAH } from './modelos/aghionHowitt';
+import { enEstado as enEstadoV, estadoEstacionario as ssV } from './modelos/ventura';
+import { SIM as SIM_R90, params as paramsR90 } from './simuladores/romer90';
+import { SIM as SIM_SCH, params as paramsSch } from './simuladores/schumpeter';
+import { SIM as SIM_AH, T_AH, escenariosAH } from './simuladores/aghion-howitt';
+import { SIM as SIM_VEN, params as paramsV } from './simuladores/ventura';
+import { AUTOR_AH, AUTOR_SALA } from './simuladores/_comun';
 
 const f = (v: number, d = 2): string => fmt(v, d);
 const pc = (v: number, d = 2): string => `${(v * 100).toFixed(d)} %`;
@@ -493,6 +501,352 @@ function ramsey(p: Params, tecnologia: boolean): Teoria {
   };
 }
 
+// ------------------------------------------------------------------ Romer (1990) y laboratorio
+function romer90(p: Params): Teoria {
+  if (p['modelo'] === 'equipo') {
+    const parametros = con(SIM_R90, { modelo: 'equipo', lambda: 0.064, politica: 'intermedios' });
+    const r0 = resolverR90(paramsR90({ ...parametros, politica: 'ninguna' }));
+    const r = resolverR90(paramsR90(parametros));
+    return {
+      titulo: 'Variedad de productos: el modelo de laboratorio',
+      definicion:
+        'Los inventores gastan bien final en un laboratorio y cada 1/λ unidades de gasto crean un nuevo intermedio, protegido por una patente perpetua. El beneficio de monopolio es el premio a la invención; como el costo de inventar es constante, la economía crece a tasa constante, como un modelo AK.',
+      conceptos: [
+        'Arbitraje: invertir 1/λ en una patente debe rendir lo mismo que un bono, así que r = λπ. Con Euler (r = ρ + θg) eso da g = (λπ − ρ)/θ.',
+        'El monopolista cobra 1/α por cada intermedio y vende menos de lo eficiente (x < x*): el beneficio π que mueve la I+D es menor que el producto neto Ψ de una variedad.',
+        'Como aquí no hay desbordamiento de conocimiento, basta con corregir el precio de monopolio: subsidiar la compra de intermedios (o la I+D con s_I = 1 − α^(1/(1−α))) lleva el mercado al óptimo.',
+      ],
+      formulas: [
+        'r = \\lambda\\pi,\\quad \\pi = (1-\\alpha)\\,\\alpha^{\\frac{1+\\alpha}{1-\\alpha}}L \\;\\Rightarrow\\; g = \\dfrac{\\lambda\\pi - \\rho}{\\theta}',
+        'g^{*} = \\dfrac{\\lambda\\Psi - \\rho}{\\theta},\\qquad \\Psi = (1-\\alpha)\\,\\alpha^{\\frac{\\alpha}{1-\\alpha}}L',
+      ],
+      variables: [
+        { simbolo: 'M', significado: 'Número de variedades de intermedios', tipo: 'endógena' },
+        {
+          simbolo: 'g,\\; g^{*}',
+          significado: 'Crecimiento de mercado y óptimo',
+          tipo: 'endógena',
+        },
+        { simbolo: '\\pi', significado: 'Beneficio por patente y período', tipo: 'endógena' },
+        { simbolo: '\\lambda', significado: 'Productividad del laboratorio', tipo: 'parámetro' },
+        {
+          simbolo: '\\alpha',
+          significado: 'Elasticidad de los intermedios (margen 1/α)',
+          tipo: 'parámetro',
+        },
+        { simbolo: 's_I', significado: 'Subsidio a la I+D', tipo: 'exógena' },
+      ],
+      choques: [
+        'Política: el subsidio a los intermedios lleva la recta verde hasta la naranja.',
+        'L: efecto escala; más trabajadores, más beneficio por patente y más crecimiento.',
+      ],
+      equilibrio:
+        'Panel A: el crecimiento de mercado está donde Euler corta la recta horizontal del rendimiento privado λπ; el del planificador, donde corta λΨ.',
+      ejemplo: {
+        parametros,
+        enunciado:
+          'Con α = 0.5, λ = 0.064, L = 10, ρ = 0.02 y θ = 1, el gobierno paga la fracción 1 − α del precio de cada intermedio.',
+        resultado: `Sin política r = λπ = ${f(r0.r, 3)} y g = ${pc(r0.g)}, frente a g* = ${pc(r0.gPlan)}. Con el subsidio el beneficio pasa a Ψ = ${f(r.pi, 3)} y el mercado crece a ${pc(r.g)} = g*.`,
+        prueba:
+          'Cambia el instrumento a «Ninguno» y mira caer la recta verde; luego prueba el subsidio a la I+D con s_I = 0.75.',
+      },
+      fuente:
+        'cap. 9, «Modelos de crecimiento con I+D: aumento en el número de variedades» (9.5 laboratorio, 9.8 políticas); Aghion y Howitt (2009), sección 3.2.1.',
+      autor: AUTOR_SALA,
+    };
+  }
+  const parametros = con(SIM_R90, { modelo: 'trabajo', politica: 'id', sI: 0.9 });
+  const r0 = resolverR90(paramsR90({ ...parametros, politica: 'ninguna', sI: 0 }));
+  const r = resolverR90(paramsR90(parametros));
+  return {
+    titulo: 'Romer (1990): ideas, investigadores y conocimiento compartido',
+    definicion:
+      'Las ideas son no rivales: el stock de conocimiento M hace más productivos a todos los investigadores, Ṁ = λ·M·L₂. Una parte de la población investiga (L₂) y el resto produce (L₁); el inventor cobra un monopolio por su diseño, pero no cobra por el conocimiento que deja a los demás.',
+    conceptos: [
+      'Arbitraje: el rendimiento de investigar es α·λ·L₁; con Euler da g = (αλL − ρ)/(θ + α). Más investigadores dejan menos producción: la recta verde baja con g.',
+      'Dos distorsiones: estática (precio de monopolio, x < x*) y dinámica (desbordamiento del conocimiento). El planificador investiga mucho más: g* = (λL − ρ)/θ.',
+      'Efecto escala: g crece con L. Jones (1995) mostró que el número de investigadores se multiplicó sin que el crecimiento aumentara, lo que motivó los modelos semiendógenos.',
+    ],
+    formulas: [
+      'g = \\dfrac{\\alpha\\lambda L - \\rho}{\\theta + \\alpha} \\;<\\; g^{*} = \\dfrac{\\lambda L - \\rho}{\\theta}',
+      's_I^{*} = 1 - \\dfrac{\\alpha\\left[(\\theta - 1)\\lambda L + \\rho\\right]}{\\theta\\lambda L}',
+    ],
+    variables: [
+      { simbolo: 'L_1,\\; L_2', significado: 'Trabajo en producción y en I+D', tipo: 'endógena' },
+      { simbolo: 'g,\\; g^{*}', significado: 'Crecimiento de mercado y óptimo', tipo: 'endógena' },
+      {
+        simbolo: '\\lambda',
+        significado: 'Productividad de los investigadores',
+        tipo: 'parámetro',
+      },
+      { simbolo: 'L', significado: 'Población (escala)', tipo: 'exógena' },
+      { simbolo: '\\rho,\\; \\theta', significado: 'Preferencias', tipo: 'parámetro' },
+      { simbolo: 's_I', significado: 'Subsidio a la I+D', tipo: 'exógena' },
+    ],
+    choques: [
+      's_I: el subsidio a la I+D sube la recta de arbitraje; en s_I* el mercado alcanza al planificador.',
+      'Subsidio a intermedios: corrige solo la distorsión estática; g sube pero no llega a g*.',
+      'L: efecto escala en el panel B.',
+    ],
+    equilibrio:
+      'Panel A: g de mercado es el corte de Euler con la recta de arbitraje; g* es el corte con el rendimiento social λL. Panel C: el planificador consume menos al principio y luego supera al mercado.',
+    ejemplo: {
+      parametros,
+      enunciado:
+        'Con α = 0.5, λ = 0.01, L = 10, ρ = 0.02 y θ = 1, el Estado paga el 90 % del costo de investigar (s_I = 0.9).',
+      resultado: `Sin política investigan L₂ = ${f(r0.L2, 2)} personas y g = ${pc(r0.g)}, frente a g* = ${pc(r0.gPlan)}. Con s_I = ${f(r.sIOpt, 2)} investigan ${f(r.L2, 2)} y g = ${pc(r.g)}.`,
+      prueba:
+        'Baja s_I a 0.5 y mira cómo el diamante se separa de la estrella; luego prueba el subsidio a intermedios.',
+    },
+    fuente:
+      'cap. 9.9, «El modelo de Romer (1990)» (trabajo en I+D, desbordamientos, efecto escala) y 9.8 (políticas); Aghion y Howitt (2009), sección 3.2.2.',
+    autor: AUTOR_SALA,
+  };
+}
+
+// ------------------------------------------------------------------ Schumpeter
+function schumpeter(p: Params): Teoria {
+  const variables: Teoria['variables'] = [
+    { simbolo: '\\mu', significado: 'Probabilidad de innovar por período', tipo: 'endógena' },
+    { simbolo: 'n', significado: 'Investigación ajustada por productividad', tipo: 'endógena' },
+    { simbolo: '\\gamma', significado: 'Tamaño de cada innovación', tipo: 'parámetro' },
+    {
+      simbolo: '\\chi',
+      significado: 'Costo de la franja competitiva (protección)',
+      tipo: 'exógena',
+    },
+    {
+      simbolo: '\\lambda,\\; \\sigma',
+      significado: 'Tecnología de la investigación',
+      tipo: 'parámetro',
+    },
+  ];
+  const fuente =
+    'cap. 4, «The Schumpeterian model» (4.1 modelo básico, 4.2 competencia y propiedad intelectual, 4.3 muchos sectores); Sala-i-Martin (2000), cap. 9.10.';
+  if (p['sectores'] === 'muchos') {
+    const parametros = con(SIM_SCH, { sectores: 'muchos', gamma: 1.5 });
+    const r0 = resolverSch(paramsSch({ ...parametros, gamma: 1.25 }));
+    const r = resolverSch(paramsSch(parametros));
+    return {
+      titulo: 'Escaleras de calidad con muchos sectores',
+      definicion:
+        'La economía tiene muchos sectores; en cada uno se innova con la misma probabilidad μ y de forma independiente. Ningún sector crece de forma suave, pero el promedio sí: la ley de los grandes números convierte saltos al azar en una tasa de crecimiento estable.',
+      conceptos: [
+        'La productividad media crece en promedio a g = μ(γ − 1) por período: frecuencia por tamaño de las innovaciones.',
+        'Innovaciones mayores (γ) elevan el crecimiento sin cambiar la frecuencia: aquí la investigación depende del beneficio corriente, no de γ.',
+        'Destrucción creativa: en cada período una fracción μ de los monopolistas pierde su mercado frente a un innovador.',
+      ],
+      formulas: [
+        'g = \\mu\\,(\\gamma - 1),\\qquad \\mu = \\lambda\\,(\\sigma\\lambda\\pi L)^{\\frac{\\sigma}{1-\\sigma}}',
+      ],
+      variables,
+      choques: [
+        'γ: sube la pendiente de la línea esperada del panel B.',
+        'Semilla: otra historia de saltos; el promedio casi no cambia.',
+      ],
+      equilibrio:
+        'Panel B: la curva azul (promedio) sigue a la línea naranja t·ln(1 + g); los sectores sueltos avanzan a saltos.',
+      ejemplo: {
+        parametros,
+        enunciado: 'Con el caso base (μ = 0.078) las innovaciones pasan de γ = 1.25 a γ = 1.5.',
+        resultado: `La frecuencia sigue en μ = ${f(r.mu, 4)}, pero g pasa de ${pc(r0.g)} a ${pc(r.g)}: el doble.`,
+        prueba:
+          'Mueve la semilla: el promedio de 200 sectores apenas cambia, mientras cada sector suelto cuenta otra historia.',
+      },
+      fuente,
+      autor: AUTOR_AH,
+    };
+  }
+  const parametros = con(SIM_SCH, { sectores: 'uno', chi: 1.5 });
+  const r0 = resolverSch(paramsSch({ ...parametros, chi: 3 }));
+  const r = resolverSch(paramsSch(parametros));
+  return {
+    titulo: 'Modelo schumpeteriano: innovación y destrucción creativa',
+    definicion:
+      'El crecimiento viene de innovaciones de calidad: cada una mejora la productividad del intermedio en el factor γ y da a su autor un monopolio hasta que llega la siguiente. Los investigadores invierten hasta que el beneficio esperado de la última unidad iguala su costo.',
+    conceptos: [
+      'Arbitraje: σλn^(σ−1)·π·L = 1. Más beneficio de monopolio, más investigación y más innovaciones.',
+      'Competencia: si la franja competitiva puede producir con costo χ < 1/α, el innovador debe cobrar χ y gana menos. Más competencia (χ menor) significa menos crecimiento: el efecto Schumpeter de apropiabilidad.',
+      'Con un sector, la productividad sube a saltos en momentos al azar; la tasa media es μ(γ − 1).',
+    ],
+    formulas: [
+      '\\pi = \\begin{cases}(1-\\alpha)\\,\\alpha^{\\frac{1+\\alpha}{1-\\alpha}} & \\chi \\ge 1/\\alpha\\\\(\\chi - 1)\\left(\\alpha/\\chi\\right)^{\\frac{1}{1-\\alpha}} & \\chi < 1/\\alpha\\end{cases}',
+      'g = \\mu\\,(\\gamma - 1),\\qquad \\mu = \\lambda n^{\\sigma},\\quad n = (\\sigma\\lambda\\pi L)^{\\frac{1}{1-\\sigma}}',
+    ],
+    variables,
+    choques: [
+      'χ: por debajo de 1/α la innovación deja de ser drástica y el crecimiento cae (panel C).',
+      'λ, L: más productividad de la investigación o más mercado elevan μ (efecto escala).',
+    ],
+    equilibrio:
+      'Panel A: n* está donde el beneficio marginal (verde) cruza el costo 1. Panel C: g es plano para χ ≥ 1/α y cae a la izquierda del umbral.',
+    ejemplo: {
+      parametros,
+      enunciado:
+        'Con α = 0.5 el umbral drástico es χ = 2. Una franja competitiva más eficiente baja χ de 3 a 1.5.',
+      resultado: `El beneficio cae de ${f(r0.pi, 4)} a ${f(r.pi, 4)}, la frecuencia de ${f(r0.mu, 4)} a ${f(r.mu, 4)} y g de ${pc(r0.g)} a ${pc(r.g)}.`,
+      prueba:
+        'Sube χ hasta 2 y mira cómo el punto alcanza la meseta del panel C; por encima ya no cambia nada.',
+    },
+    fuente,
+    autor: AUTOR_AH,
+  };
+}
+
+// ------------------------------------------------------------------ Aghion-Howitt 5.4
+function aghionHowitt(p: Params): Teoria {
+  const variables: Teoria['variables'] = [
+    { simbolo: '\\kappa', significado: 'Capital por trabajador efectivo K/A', tipo: 'endógena' },
+    { simbolo: 'g', significado: 'Crecimiento de la productividad', tipo: 'endógena' },
+    { simbolo: 's,\\; \\delta', significado: 'Ahorro y depreciación', tipo: 'exógena' },
+    {
+      simbolo: '\\lambda,\\; \\gamma',
+      significado: 'Productividad y tamaño de la innovación',
+      tipo: 'parámetro',
+    },
+    { simbolo: '\\alpha', significado: 'Participación del capital', tipo: 'parámetro' },
+  ];
+  const formulas = [
+    '\\text{RR: } g = \\mu(\\kappa)(\\gamma - 1),\\quad \\mu(\\kappa) = \\lambda\\left[\\sigma\\lambda\\alpha(1-\\alpha)\\kappa^{\\alpha}\\right]^{\\frac{\\sigma}{1-\\sigma}}',
+    '\\text{KK: } g = s\\,\\kappa^{\\alpha-1} - \\delta',
+  ];
+  const fuente =
+    'sección 5.4, «Capital accumulation and innovation» (curvas KK y RR, ahorro y crecimiento); cap. 4 para el bloque schumpeteriano.';
+  if (p['escenario'] === 'choque') {
+    const parametros = con(SIM_AH, { escenario: 'choque', choque: 'ahorro', ds: 0.1 });
+    const [b, n] = escenariosAH(parametros);
+    const r0 = ssAH(b);
+    const r1 = ssAH(n);
+    return {
+      titulo: 'Aghion-Howitt: el ahorro acelera el crecimiento',
+      definicion:
+        'Un cambio permanente en el ahorro, la investigación o el tamaño de las innovaciones desplaza una de las dos curvas. A diferencia de Solow, un mayor ahorro no solo eleva el nivel: también aumenta la tasa de crecimiento de largo plazo.',
+      conceptos: [
+        'Más ahorro mueve KK a la derecha: el nuevo corte tiene más κ y, sobre RR, más crecimiento.',
+        'Más productividad de la I+D (λ) o innovaciones mayores (γ) suben RR: crece g*, pero κ* cae porque A crece más rápido que K.',
+        'La transición es gradual: κ_t camina hacia el nuevo corte y g_t lo acompaña por la curva RR.',
+      ],
+      formulas,
+      variables,
+      choques: ['Δs: mueve KK.', 'Δλ y Δγ: mueven RR.', 'Δδ: mueve KK hacia abajo.'],
+      equilibrio:
+        'Panel A: E₀ (antes) y E₁ (después); las curvas fantasma son las iniciales. Panel C: g_t sube poco a poco hacia el nuevo g*.',
+      ejemplo: {
+        parametros,
+        enunciado:
+          'Desde el estado estacionario base (s = 0.2), el ahorro sube de forma permanente a s = 0.3.',
+        resultado: `κ* pasa de ${f(r0.kappa, 3)} a ${f(r1.kappa, 3)} y el crecimiento de largo plazo de ${pc(r0.g)} a ${pc(r1.g)}.`,
+        prueba: 'Prueba ahora «+ Productividad de la I+D»: g* sube pero κ* baja.',
+      },
+      fuente,
+      autor: AUTOR_AH,
+    };
+  }
+  const parametros = con(SIM_AH, { escenario: 'transicion', k0rel: 0.5 });
+  const [b] = escenariosAH(parametros);
+  const r = ssAH(b);
+  const tr = trAH(b, 0.5 * r.kappa, T_AH);
+  return {
+    titulo: 'Aghion-Howitt: capital e innovación (curvas RR y KK)',
+    definicion:
+      'Une Solow y Schumpeter: el capital se acumula con ahorro y la productividad avanza con innovaciones. Ambos se refuerzan: con más capital por trabajador efectivo el intermedio es más barato, los monopolistas ganan más y se investiga más.',
+    conceptos: [
+      'Curva RR (investigación): g crece con κ porque el beneficio del innovador es α(1 − α)·κ^α.',
+      'Curva KK (capital): para que κ = K/A no cambie, K debe crecer como A: s·κ^(α−1) − δ = g. Es decreciente.',
+      'El corte da κ* y g*. El ahorro, la I+D y el tamaño de las innovaciones determinan el crecimiento de largo plazo.',
+    ],
+    formulas,
+    variables,
+    choques: ['κ₀/κ*: punto de partida de la transición.', 's: desplaza KK y cambia g*.'],
+    equilibrio:
+      'Panel A: el estado estacionario E* es el corte; las flechas muestran cómo g_t sigue a κ_t sobre RR durante la transición.',
+    ejemplo: {
+      parametros,
+      enunciado:
+        'Con α = 0.5, σ = 0.5, λ = 0.5, γ = 1.25, s = 0.2 y δ = 0.05, la economía parte con la mitad del capital de largo plazo.',
+      resultado: `κ* = ${f(r.kappa, 3)} y g* = ${pc(r.g)}. En t = 0 la productividad crece solo ${pc(tr[0].g)} porque el capital escaso hace poco rentable innovar.`,
+      prueba: 'Sube κ₀/κ* a 2: ahora la innovación arranca por encima de g* y se frena.',
+    },
+    fuente,
+    autor: AUTOR_AH,
+  };
+}
+
+// ------------------------------------------------------------------ Acemoglu-Ventura
+function ventura(p: Params): Teoria {
+  const variables: Teoria['variables'] = [
+    { simbolo: 'k_R', significado: 'Capital relativo K/K_f', tipo: 'endógena' },
+    { simbolo: 'p_f', significado: 'Precio relativo del intermedio extranjero', tipo: 'endógena' },
+    { simbolo: 's,\\; s_f', significado: 'Tasas de ahorro de cada país', tipo: 'exógena' },
+    { simbolo: '\\alpha', significado: 'Participación del capital', tipo: 'parámetro' },
+    { simbolo: 'B', significado: 'Constante ((1 − α)/2)^((1−α)/α)', tipo: 'parámetro' },
+  ];
+  const fuente =
+    'sección 2.5, «An open-economy AK model» (términos de intercambio y convergencia de las tasas; Acemoglu y Ventura, 2002).';
+  if (p['terminos'] === 'fijos') {
+    const parametros = con(SIM_VEN, { terminos: 'fijos' });
+    const e = enEstadoV(paramsV(parametros), 1);
+    return {
+      titulo: 'AK abierta con términos de intercambio fijos',
+      definicion:
+        'Si el precio de los intermedios extranjeros no reaccionara a la acumulación de capital, cada país sería una economía AK: el producto por unidad de capital sería constante y el país que más ahorra crecería más para siempre.',
+      conceptos: [
+        'Con p_f fijo, A(p_f) es constante y g = s·A − δ: las tasas no convergen.',
+        'Las sendas de ln K divergen sin límite: la distribución mundial de la renta se abriría indefinidamente.',
+        'Es el contrafactual que muestra por qué importa el comercio: compáralo con el planteamiento de dos países.',
+      ],
+      formulas: [
+        'g = s\\,B\\,p_f^{-\\frac{1-\\alpha}{2\\alpha}} - \\delta,\\qquad g_f = s_f\\,B\\,p_f^{\\frac{1-\\alpha}{2\\alpha}} - \\delta',
+      ],
+      variables,
+      choques: ['s y s_f: separan las pendientes de ln K.', 'k_R(0): fija p_f₀ = k_R(0)^α.'],
+      equilibrio:
+        'Panel B: dos rectas horizontales distintas. Panel C: dos rectas de ln K con pendientes diferentes.',
+      ejemplo: {
+        parametros,
+        enunciado:
+          'Dos países con el mismo capital (k_R = 1, p_f = 1) y ahorros s = 0.3 y s_f = 0.2.',
+        resultado: `El doméstico crece a ${pc(e.g)} y el extranjero a ${pc(e.gf)} para siempre.`,
+        prueba: 'Cambia a «Dos países»: las tasas convergen a una sola.',
+      },
+      fuente,
+      autor: AUTOR_AH,
+    };
+  }
+  const parametros = con(SIM_VEN, { terminos: 'endogenos' });
+  const ss = ssV(paramsV(parametros));
+  return {
+    titulo: 'AK abierta de Acemoglu-Ventura: comercio y convergencia',
+    definicion:
+      'Cada país produce un intermedio distinto con tecnología AK y usa el suyo y el del otro. Cuando un país acumula más capital produce más de su intermedio y su precio relativo cae: los términos de intercambio introducen rendimientos decrecientes a escala nacional aunque cada país sea AK.',
+    conceptos: [
+      'Equilibrio comercial: p_f = k_R^α. Más capital relativo, peores términos de intercambio y menor rendimiento del capital.',
+      'A largo plazo ambos países crecen a la misma tasa g* = B·√(s·s_f) − δ: el comercio reparte el crecimiento.',
+      'Las diferencias de ahorro generan diferencias de nivel (k_R* = (s/s_f)^(1/(1−α))), no de crecimiento: una distribución mundial de la renta estable.',
+    ],
+    formulas: [
+      'g = s\\,B\\,k_R^{-\\frac{1-\\alpha}{2}} - \\delta,\\qquad g_f = s_f\\,B\\,k_R^{\\frac{1-\\alpha}{2}} - \\delta',
+      'k_R^{*} = \\left(\\dfrac{s}{s_f}\\right)^{\\frac{1}{1-\\alpha}},\\qquad g^{*} = B\\sqrt{s\\,s_f} - \\delta',
+    ],
+    variables,
+    choques: [
+      's o s_f: cambian k_R* y el crecimiento mundial.',
+      'k_R(0): punto de partida; la brecha se cierra con vida media constante.',
+    ],
+    equilibrio:
+      'Panel A: los puntos se mueven por las curvas A y A_f hasta la estrella. Panel B: g y g_f convergen a g*. Panel C: ln K y ln K_f terminan paralelas.',
+    ejemplo: {
+      parametros,
+      enunciado:
+        'Con α = 0.5, s = 0.3, s_f = 0.2 y δ = 0.04, los dos países parten con el mismo capital.',
+      resultado: `El doméstico crece primero más rápido, pero k_R converge a ${f(ss.kR, 3)} con p_f = ${f(ss.pf, 3)} y los dos crecen a ${pc(ss.gMundial)}.`,
+      prueba: 'Iguala s_f a s: el capital relativo se queda en 1 y no hay transición.',
+    },
+    fuente,
+    autor: AUTOR_AH,
+  };
+}
+
 export function teoria(sim: string, p: Params): Teoria | null {
   switch (sim) {
     case 'solow':
@@ -507,6 +861,14 @@ export function teoria(sim: string, p: Params): Teoria | null {
       return ramsey(p, false);
     case 'ramsey-tecnologia':
       return ramsey(p, true);
+    case 'romer90':
+      return romer90(p);
+    case 'schumpeter':
+      return schumpeter(p);
+    case 'aghion-howitt':
+      return aghionHowitt(p);
+    case 'ventura':
+      return ventura(p);
     default:
       return null;
   }

@@ -410,7 +410,7 @@ export const MACRO3: Materia = {
       listoMacro3(
         'romer90',
         'Romer (1990): variedad de productos',
-        'I+D con trabajo: arbitraje de la investigación frente a la ecuación de Euler, efecto escala y comparación con el planificador.',
+        'I+D con trabajo o de laboratorio: arbitraje de la investigación frente a Euler, efecto escala, planificador y subsidios.',
         String.raw`$g = \dfrac{\alpha\lambda L - \rho}{\theta + \alpha}$`,
       ),
       listoMacro3(
@@ -430,8 +430,8 @@ export const MACRO3: Materia = {
       listoMacro3(
         'ventura',
         'AK abierta de Acemoglu-Ventura',
-        'Convergencia por los términos de intercambio: economía cerrada, precio externo fijo y dos países.',
-        String.raw`$\dfrac{\dot K}{K} = s\,\tilde A\,p_f^{-\frac{1-\alpha}{2\alpha}} - \delta \qquad p_f = k_R^{\alpha}$`,
+        'Convergencia por los términos de intercambio: dos países AK que crecen igual a largo plazo, frente a precios fijos que divergen.',
+        String.raw`$\dfrac{\dot K}{K} = s\,B\,p_f^{-\frac{1-\alpha}{2\alpha}} - \delta \qquad p_f = k_R^{\alpha}$`,
         String.raw`$p_f = k_R^{\alpha}$`,
       ),
     ]),
