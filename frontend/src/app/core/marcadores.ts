@@ -2,9 +2,10 @@
 /**
  * Estilo único de los puntos destacados (equilibrios E₀/E₁, óptimos, cortes) en todas las gráficas.
  *
- * Pensado para proyectarse en un auditorio: el punto es grande, lleva un borde del color del fondo
- * (contraste contra la curva que lo cruza) y un halo translúcido del mismo color; la etiqueta va en
- * negrita con sombra de contraste, y las guías punteadas bajan a los ejes con rótulos como Q* o P*.
+ * Pensado para proyectarse en un aula: el punto es discreto (no tapa las curvas que se cortan), lleva un
+ * borde del color del fondo y un halo translúcido pequeño; lo que se agranda son las cifras: la etiqueta
+ * va en negrita con sombra de contraste, las guías punteadas bajan a los ejes con rótulos como Q* = 30
+ * y el recuadro del hover (layoutBase en tema.ts) usa letra grande.
  * El halo es una forma de Plotly anclada al dato con tamaño en píxeles: no agrega trazas (no cambia la
  * leyenda, el hover ni las pruebas que cuentan trazas) y se dibuja detrás de las curvas.
  */
@@ -13,12 +14,14 @@ import { Figura } from './tipos';
 
 /** Tamaños en píxeles a escala de escritorio; PlotlyChart los ajusta al ancho real de la gráfica. */
 export const MARCADOR = {
-  tamano: 17,
-  borde: 3,
-  halo: 17, // radio del halo
-  opacidadHalo: 0.3,
-  fuente: 15,
-  fuenteEje: 13,
+  tamano: 11,
+  borde: 2,
+  halo: 10, // radio del halo
+  opacidadHalo: 0.28,
+  fuente: 18,
+  fuenteEje: 16,
+  /** Letra del recuadro que aparece al pasar el mouse (valores de los puntos de corte). */
+  fuenteHover: 17,
   guia: 1.6,
 } as const;
 
@@ -119,7 +122,7 @@ export function guiasEjes(fig: Figura, x: number, y: number, op: OpcionesGuias =
     rotulos.push({
       ...base,
       name: 'rotulo-eje-x',
-      yshift: 24 * previos('rotulo-eje-x', xref),
+      yshift: (MARCADOR.fuenteEje + 10) * previos('rotulo-eje-x', xref),
       x,
       y: 0,
       xref,
@@ -131,7 +134,7 @@ export function guiasEjes(fig: Figura, x: number, y: number, op: OpcionesGuias =
     rotulos.push({
       ...base,
       name: 'rotulo-eje-y',
-      yshift: 22 * previos('rotulo-eje-y', yref),
+      yshift: (MARCADOR.fuenteEje + 8) * previos('rotulo-eje-y', yref),
       x: 0,
       y,
       xref: `${xref} domain`,
@@ -150,7 +153,7 @@ export function escalarMarcadores(fig: { data: any[]; layout: any }, factor: num
   if (!Number.isFinite(factor) || Math.abs(factor - 1) < 1e-3) return fig;
   const data = fig.data.map((t: any) => {
     const m = t?.marker;
-    if (!m || typeof m.size !== 'number' || m.size < MARCADOR.tamano - 3 || !String(t.mode ?? '').includes('markers')) return t;
+    if (!m || typeof m.size !== 'number' || m.size < MARCADOR.tamano - 2 || !String(t.mode ?? '').includes('markers')) return t;
     const out = { ...t, marker: { ...m, size: Math.round(m.size * factor) } };
     if (t.textfont && typeof t.textfont.size === 'number') out.textfont = { ...t.textfont, size: Math.round(t.textfont.size * factor) };
     return out;

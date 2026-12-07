@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Bloque, Figura } from './tipos';
-import { estiloMarcador, estiloTexto, halo } from './marcadores';
+import { MARCADOR, estiloMarcador, estiloTexto, halo } from './marcadores';
 
 export const COLORES = {
   fondo: '#171b22', // fondo del papel de Plotly = color de la tarjeta
@@ -120,7 +120,7 @@ export function layoutBase(extra: any = {}): any {
     xaxis: eje(),
     yaxis: eje(),
     legend: { bgcolor: 'rgba(0,0,0,0)', font: { color: COLORES.texto, size: 13 } },
-    hoverlabel: { bgcolor: COLORES.fondoLateral, bordercolor: COLORES.borde, font: { color: COLORES.texto } },
+    hoverlabel: { bgcolor: COLORES.fondoLateral, bordercolor: COLORES.borde, font: { color: COLORES.texto, size: MARCADOR.fuenteHover } },
     margin: { l: 56, r: 24, t: 48, b: 48 },
   };
   return fusionar(base, extra);
@@ -155,8 +155,8 @@ export function figuraVacia(mensaje = ''): Figura {
 }
 
 /**
- * Marcador destacado (equivale a _ui.punto). Usa el estilo común de core/marcadores: punto grande con
- * borde de contraste, halo translúcido detrás y etiqueta en negrita con sombra.
+ * Marcador destacado (equivale a _ui.punto). Usa el estilo común de core/marcadores: punto discreto con
+ * borde de contraste, halo translúcido detrás y etiqueta grande en negrita con sombra.
  */
 export function punto(
   fig: Figura,

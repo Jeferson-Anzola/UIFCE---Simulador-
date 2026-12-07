@@ -17,15 +17,18 @@ const halos = (f: any) => (f.layout.shapes ?? []).filter((s: any) => s.name === 
 const cerca = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 
 describe('Estilo común de marcadores', () => {
-  it('punto(): grande, con borde de contraste, halo centrado en el dato y etiqueta legible', () => {
+  it('punto(): discreto, con borde de contraste, halo centrado en el dato y cifras grandes', () => {
     const f = figura('x', 'y', 'prueba');
     punto(f, 12.5, 7.25, 'E', undefined, undefined, 'E₀');
     const t = f.data.at(-1);
     expect(t.x).toEqual([12.5]);
     expect(t.y).toEqual([7.25]);
-    expect(t.marker.size).toBeGreaterThanOrEqual(16);
-    expect(t.marker.line.width).toBeGreaterThanOrEqual(3);
-    expect(t.textfont.size).toBeGreaterThanOrEqual(14);
+    // En el aula el punto no debe tapar las curvas; lo que se lee son las cifras.
+    expect(t.marker.size).toBeLessThanOrEqual(12);
+    expect(t.marker.line.width).toBeGreaterThanOrEqual(2);
+    expect(t.textfont.size).toBeGreaterThanOrEqual(18);
+    expect(t.textfont.size).toBeGreaterThan(t.marker.size);
+    expect(f.layout.hoverlabel.font.size).toBeGreaterThanOrEqual(16);
     expect(t.textfont.weight).toBe(700);
     const [h] = halos(f);
     expect(h).toMatchObject({ xanchor: 12.5, yanchor: 7.25, xsizemode: 'pixel', ysizemode: 'pixel', layer: 'below' });

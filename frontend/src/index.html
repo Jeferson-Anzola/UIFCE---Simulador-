@@ -5,17 +5,17 @@
   <title>SimEc UNAL · Simulador Económico</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0e1116">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6f9">
   <script>
     /* Sin destello: aplica el tema guardado antes de que Angular arranque (la lógica completa está en core/apariencia.ts). */
     (function () {
-      var p = 'oscuro';
-      try { p = localStorage.getItem('uifce-tema') || 'oscuro'; } catch (e) {}
+      var p = 'claro';
+      try { p = localStorage.getItem('uifce-tema') || 'claro'; } catch (e) {}
       if (p === 'sistema') p = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
-      if (p !== 'claro') p = 'oscuro';
+      if (p !== 'oscuro') p = 'claro';
       document.documentElement.setAttribute('data-tema', p);
-      if (p === 'claro') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f6f9');
+      if (p === 'oscuro') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0e1116');
     })();
   </script>
   <link rel="icon" type="image/x-icon" href="favicon.ico">

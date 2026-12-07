@@ -167,7 +167,7 @@ export function figuraDesafio(actual: Figura, inicial: Figura | null, reto: Reto
         xaxis: `x${panel}`,
         yaxis: `y${panel}`,
         mode: 'markers',
-        marker: estiloMarcador(ACENTO, 'circle-open-dot', MARCADOR.tamano + 13),
+        marker: estiloMarcador(ACENTO, 'circle-open-dot', MARCADOR.tamano + 9),
         name: 'Objetivo',
         showlegend: false,
         hovertemplate: `Objetivo<br>${x.etiqueta} = %{x}<br>${y.etiqueta} = %{y}<extra></extra>`,

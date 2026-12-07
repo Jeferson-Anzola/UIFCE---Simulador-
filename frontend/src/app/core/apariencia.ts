@@ -8,8 +8,8 @@ export type Tema = 'claro' | 'oscuro';
 /** Clave de localStorage (la lee también el script anti-destello de index.html). */
 export const CLAVE_TEMA = 'uifce-tema';
 const CLAVE_NOVEDAD = 'uifce-config-vista';
-/** Quien entra por primera vez ve el oscuro de siempre. */
-export const PREFERENCIA_INICIAL: Preferencia = 'oscuro';
+/** Quien entra por primera vez ve el modo claro: más contraste en los proyectores de clase. */
+export const PREFERENCIA_INICIAL: Preferencia = 'claro';
 
 const COLOR_BARRA: Record<Tema, string> = { oscuro: '#0e1116', claro: '#f4f6f9' };
 
