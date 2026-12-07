@@ -12,7 +12,7 @@
 import { Bloque, Figura, GrupoControles, Params } from '../../core/tipos';
 import { COLORES, SUAVE, layoutBase } from '../../core/tema';
 import { fmt } from '../../core/formato';
-import { MARCADOR, estiloMarcador, estiloTexto, halo } from '../../core/marcadores';
+import { MARCADOR, estiloMarcador, estiloTexto } from '../../core/marcadores';
 import { FANTASMA } from './_comun';
 
 export type IdPanel = '' | '2' | '3' | '4' | '5';
@@ -169,10 +169,9 @@ export function equilibrioP(
     text: [etiqueta],
     textposition: op.posicion ?? 'top left',
     textfont: estiloTexto(color, MARCADOR.fuente - 1),
-    marker: estiloMarcador(color, op.simbolo ?? 'circle', MARCADOR.tamano - 2),
+    marker: estiloMarcador(color, op.simbolo ?? 'circle'),
     hovertemplate: `${nombre}<br>(%{x:.${op.decX ?? 2}f}, %{y:.${op.decY ?? 2}f})<extra></extra>`,
   });
-  if (!/-open/.test(op.simbolo ?? '')) halo(fig, x, y, color, ejeX(p), ejeY(p));
   if (op.lecturas === false) return;
   const fuente = { size: MARCADOR.fuenteEje - 1, color, weight: 700 };
   fig.layout.annotations.push(

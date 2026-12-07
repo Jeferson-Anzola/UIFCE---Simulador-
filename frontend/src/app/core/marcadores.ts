@@ -2,10 +2,11 @@
 /**
  * Estilo único de los puntos destacados (equilibrios E₀/E₁, óptimos, cortes) en todas las gráficas.
  *
- * Pensado para proyectarse en un aula: el punto es discreto (no tapa las curvas que se cortan), lleva un
- * borde del color del fondo y un halo translúcido pequeño; lo que se agranda son las cifras: la etiqueta
- * va en negrita con sombra de contraste, las guías punteadas bajan a los ejes con rótulos como Q* = 30
- * y el recuadro del hover (layoutBase en tema.ts) usa letra grande.
+ * Pensado para proyectarse en un aula: el punto es pequeño y limpio (sin halo, para no meter ruido sobre
+ * las curvas que se cortan) con un borde fino del color del fondo. Lo que se agranda son las cifras: la
+ * etiqueta va en negrita con sombra de contraste, las guías punteadas bajan a los ejes con rótulos como
+ * Q* = 30 y el recuadro con los valores al pasar el mouse (layoutBase en tema.ts) usa letra grande.
+ * `halo()` queda disponible, pero punto() ya no lo usa.
  * El halo es una forma de Plotly anclada al dato con tamaño en píxeles: no agrega trazas (no cambia la
  * leyenda, el hover ni las pruebas que cuentan trazas) y se dibuja detrás de las curvas.
  */
@@ -14,14 +15,14 @@ import { Figura } from './tipos';
 
 /** Tamaños en píxeles a escala de escritorio; PlotlyChart los ajusta al ancho real de la gráfica. */
 export const MARCADOR = {
-  tamano: 11,
-  borde: 2,
-  halo: 10, // radio del halo
-  opacidadHalo: 0.28,
+  tamano: 9,
+  borde: 1.5,
+  halo: 9, // radio del halo (solo si se llama halo() a propósito)
+  opacidadHalo: 0.25,
   fuente: 18,
   fuenteEje: 16,
   /** Letra del recuadro que aparece al pasar el mouse (valores de los puntos de corte). */
-  fuenteHover: 17,
+  fuenteHover: 21,
   guia: 1.6,
 } as const;
 
@@ -153,7 +154,7 @@ export function escalarMarcadores(fig: { data: any[]; layout: any }, factor: num
   if (!Number.isFinite(factor) || Math.abs(factor - 1) < 1e-3) return fig;
   const data = fig.data.map((t: any) => {
     const m = t?.marker;
-    if (!m || typeof m.size !== 'number' || m.size < MARCADOR.tamano - 2 || !String(t.mode ?? '').includes('markers')) return t;
+    if (!m || typeof m.size !== 'number' || m.size < MARCADOR.tamano || !String(t.mode ?? '').includes('markers')) return t;
     const out = { ...t, marker: { ...m, size: Math.round(m.size * factor) } };
     if (t.textfont && typeof t.textfont.size === 'number') out.textfont = { ...t.textfont, size: Math.round(t.textfont.size * factor) };
     return out;
