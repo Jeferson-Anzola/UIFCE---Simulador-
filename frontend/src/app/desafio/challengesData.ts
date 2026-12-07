@@ -24,6 +24,7 @@ import { Reto } from './motor';
 import { RETOS_FUNDAMENTOS_MACRO1 } from './retosFundamentosMacro1';
 import { RETOS_MICRO1_RESTO } from './retosMicro1Resto';
 import { RETOS_MACRO3 } from './retosMacro3';
+import { RETOS_ECONOMETRIA1 } from './retosEconometria1';
 
 const n = (p: Params, k: string): number => Number(p[k]);
 
@@ -507,7 +508,7 @@ const MACRO2: Reto[] = [
 ];
 
 /** Banco completo de retos (tres por modelo). */
-export const CHALLENGES: Reto[] = [...RETOS_FUNDAMENTOS_MACRO1, ...RETOS_MICRO1_RESTO, ...MICRO2, ...MICRO3, ...MACRO2, ...RETOS_MACRO3];
+export const CHALLENGES: Reto[] = [...RETOS_FUNDAMENTOS_MACRO1, ...RETOS_MICRO1_RESTO, ...MICRO2, ...MICRO3, ...MACRO2, ...RETOS_MACRO3, ...RETOS_ECONOMETRIA1];
 
 export const retosDe = (materia: string, sim: string): Reto[] =>
   CHALLENGES.filter((r) => r.materia === materia && r.sim === sim);

@@ -51,6 +51,16 @@ export const MODELOS_CON_RETOS: ReadonlySet<string> = new Set([
   'macro3/schumpeter',
   'macro3/aghion-howitt',
   'macro3/ventura',
+  'econometria1/mco-simple',
+  'econometria1/inferencia',
+  'econometria1/formas-funcionales',
+  'econometria1/omitida',
+  'econometria1/multicolinealidad',
+  'econometria1/prueba-f',
+  'econometria1/heterocedasticidad',
+  'econometria1/autocorrelacion',
+  'econometria1/dummies',
+  'econometria1/probabilidad',
 ]);
 
 export const hayDesafio = (materia: string, sim: string): boolean =>

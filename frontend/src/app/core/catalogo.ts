@@ -5,13 +5,14 @@ import { CARGADORES_MACRO3 } from '../macro3/registro';
 import { CARGADORES_MICRO1 } from '../micro1/registro';
 import { CARGADORES_MICRO2 } from '../micro2/registro';
 import { CARGADORES_MICRO3 } from '../micro3/registro';
+import { CARGADORES_ECONOMETRIA1 } from '../econometria1/registro';
 import { Materia, SimuladorMeta } from './tipos';
 
 export const TITULO_APP = 'SimEc UNAL';
 export const SUBTITULO_APP = 'Simulador Económico · Facultad de Ciencias Económicas';
 export const CREADOR = 'Unidad Informática FCE · Universidad Nacional de Colombia';
 export const VERSION_NUMERO = '0.9.0';
-export const VERSION = VERSION_NUMERO + ' — Fundamentos, Microeconomía 1, 2 y 3, Macroeconomía 1, 2 y 3 (beta)';
+export const VERSION = VERSION_NUMERO + ' — Fundamentos, Microeconomía 1, 2 y 3, Macroeconomía 1, 2 y 3, Econometría 1 (beta)';
 
 /** Un simulador está "listo" cuando tiene su módulo registrado en <materia>/registro.ts. */
 const listoEn =
@@ -31,6 +32,7 @@ const listoMacro2 = listoEn(CARGADORES_MACRO2);
 const listoMacro3 = listoEn(CARGADORES_MACRO3);
 const listoMicro2 = listoEn(CARGADORES_MICRO2);
 const listoMicro3 = listoEn(CARGADORES_MICRO3);
+const listoEco1 = listoEn(CARGADORES_ECONOMETRIA1);
 
 /** Asigna un pilar del programa a un bloque de simuladores. */
 const pilar = (nombre: string, sims: SimuladorMeta[]): SimuladorMeta[] => sims.map((s) => ({ ...s, pilar: nombre }));
@@ -438,7 +440,91 @@ export const MACRO3: Materia = {
   ],
 };
 
-export const MATERIAS: Materia[] = [FUNDAMENTOS, MICRO1, MICRO2, MICRO3, MACRO1, MACRO2, MACRO3];
+export const ECONOMETRIA1: Materia = {
+  id: 'econometria1',
+  nombre: 'Econometría 1',
+  sigla: 'E1',
+  color: '#4FC3F7',
+  colorClaro: '#0B6E99',
+  descripcion:
+    'Regresión lineal por mínimos cuadrados con datos simulados de un proceso conocido: inferencia, regresión múltiple, violación de supuestos y variables cualitativas (Maddala, Introduction to Econometrics).',
+  simuladores: [
+    ...pilar('Regresión simple', [
+      listoEco1(
+        'mco-simple',
+        'Mínimos cuadrados ordinarios',
+        'Nube de puntos, recta de MCO frente a una recta de prueba, SCR como parábola, descomposición SCT = SCE + SCR, R² y predicción con intervalos.',
+        String.raw`$\hat\beta_1 = \dfrac{\sum (x_i-\bar x)(y_i-\bar y)}{\sum (x_i-\bar x)^2} \qquad R^2 = \dfrac{SCE}{SCT}$`,
+        String.raw`$\hat\beta_1 = \dfrac{S_{xy}}{S_{xx}}$`,
+      ),
+      listoEco1(
+        'inferencia',
+        'Distribución muestral e inferencia',
+        'Monte Carlo de β̂₁ (insesgadez, varianza, cobertura de intervalos, errores no normales), prueba t a una o dos colas y función de potencia.',
+        String.raw`$\hat\beta_1 \sim N\!\left(\beta_1, \dfrac{\sigma^2}{S_{xx}}\right) \qquad t = \dfrac{\hat\beta_1 - \beta_1^0}{ee(\hat\beta_1)}$`,
+        String.raw`$t = \dfrac{\hat\beta_1 - \beta_1^0}{ee(\hat\beta_1)}$`,
+      ),
+      listoEco1(
+        'formas-funcionales',
+        'Formas funcionales',
+        'Log-log, log-lin, lin-log y recíproca: estimación en la escala transformada, elasticidades y comparación de R².',
+        String.raw`$\ln Y = a + b \ln X \qquad \varepsilon = \dfrac{dY}{dX}\dfrac{X}{Y}$`,
+      ),
+    ]),
+    ...pilar('Regresión múltiple', [
+      listoEco1(
+        'omitida',
+        'Variable omitida e irrelevante',
+        'Sesgo por omitir una variable relevante correlacionada y pérdida de eficiencia al incluir una irrelevante, con Monte Carlo.',
+        String.raw`$E[\tilde\beta_1] = \beta_1 + \beta_2\,\dfrac{\mathrm{Cov}(x_1,x_2)}{\mathrm{Var}(x_1)}$`,
+      ),
+      listoEco1(
+        'multicolinealidad',
+        'Multicolinealidad',
+        'Correlación entre regresores, factor de inflación de varianza, elipse de confianza y regresión ridge.',
+        String.raw`$\mathrm{Var}(\hat\beta_1) = \dfrac{\sigma^2}{S_{11}(1-r_{12}^2)} \qquad FIV = \dfrac{1}{1-r_{12}^2}$`,
+        String.raw`$FIV = \dfrac{1}{1-r_{12}^2}$`,
+      ),
+      listoEco1(
+        'prueba-f',
+        'Prueba F y restricciones',
+        'Significancia conjunta y restricciones lineales (rendimientos constantes): SCR restringida frente a no restringida y región de confianza conjunta.',
+        String.raw`$F = \dfrac{(SCR_R - SCR)/q}{SCR/(n-k)}$`,
+      ),
+    ]),
+    ...pilar('Violación de supuestos', [
+      listoEco1(
+        'heterocedasticidad',
+        'Heterocedasticidad',
+        'Varianza que crece con X: pruebas de Goldfeld-Quandt y White, errores estándar robustos y mínimos cuadrados ponderados.',
+        String.raw`$\mathrm{Var}(u_i) = \sigma^2 x_i^{h} \qquad \hat\beta_{MCP} = (X'WX)^{-1}X'Wy$`,
+        String.raw`$\mathrm{Var}(u_i) = \sigma^2 x_i^{h}$`,
+      ),
+      listoEco1(
+        'autocorrelacion',
+        'Autocorrelación',
+        'Errores AR(1) en series de tiempo: estadístico de Durbin-Watson, prueba LM de Breusch-Godfrey y estimación de Cochrane-Orcutt.',
+        String.raw`$u_t = \rho\,u_{t-1} + \varepsilon_t \qquad DW \approx 2(1-\hat\rho)$`,
+      ),
+    ]),
+    ...pilar('Variables cualitativas', [
+      listoEco1(
+        'dummies',
+        'Variables dicótomas',
+        'Cambios de intercepto y de pendiente entre dos grupos y la prueba de estabilidad de Chow.',
+        String.raw`$Y = \beta_0 + \delta_0 D + \beta_1 X + \delta_1 D\,X + u$`,
+      ),
+      listoEco1(
+        'probabilidad',
+        'Modelos de probabilidad: MPL, logit y probit',
+        'Variable dependiente binaria: modelo lineal de probabilidad frente a logit y probit por máxima verosimilitud, y efectos marginales.',
+        String.raw`$P(Y=1\mid X) = F(\beta_0 + \beta_1 X)$`,
+      ),
+    ]),
+  ],
+};
+
+export const MATERIAS: Materia[] = [FUNDAMENTOS, MICRO1, MICRO2, MICRO3, MACRO1, MACRO2, MACRO3, ECONOMETRIA1];
 
 export const totalSimuladores = (): number => MATERIAS.reduce((n, m) => n + m.simuladores.length, 0);
 export const listos = (m: Materia): number => m.simuladores.filter((s) => s.listo).length;

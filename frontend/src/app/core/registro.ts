@@ -5,6 +5,7 @@ import { CARGADORES_MACRO3 } from '../macro3/registro';
 import { CARGADORES_MICRO1 } from '../micro1/registro';
 import { CARGADORES_MICRO2 } from '../micro2/registro';
 import { CARGADORES_MICRO3 } from '../micro3/registro';
+import { CARGADORES_ECONOMETRIA1 } from '../econometria1/registro';
 import { Params, SimuladorDef, Teoria } from './tipos';
 
 /** Simuladores listos de cada materia (materia → simulador → cargador perezoso). */
@@ -16,6 +17,7 @@ export const CARGADORES: Record<string, Record<string, () => Promise<SimuladorDe
   macro1: CARGADORES_MACRO1,
   macro2: CARGADORES_MACRO2,
   macro3: CARGADORES_MACRO3,
+  econometria1: CARGADORES_ECONOMETRIA1,
 };
 
 type FuncionTeoria = (sim: string, p: Params) => Teoria | null;
@@ -29,4 +31,5 @@ export const TEORIAS: Record<string, () => Promise<FuncionTeoria>> = {
   macro1: () => import('../macro1/teoria').then((m) => m.teoria),
   macro2: () => import('../macro2/teoria').then((m) => m.teoria),
   macro3: () => import('../macro3/teoria').then((m) => m.teoria),
+  econometria1: () => import('../econometria1/teoria').then((m) => m.teoria),
 };

@@ -36,7 +36,7 @@ export interface Objetivo {
 
 export interface Reto {
   id: string;
-  materia: 'fundamentos' | 'micro1' | 'macro1' | 'micro2' | 'micro3' | 'macro2' | 'macro3';
+  materia: 'fundamentos' | 'micro1' | 'macro1' | 'micro2' | 'micro3' | 'macro2' | 'macro3' | 'econometria1';
   sim: string;
   dificultad: Dificultad;
   titulo: string;

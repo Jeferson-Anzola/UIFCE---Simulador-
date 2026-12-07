@@ -117,6 +117,12 @@ function problemas(s: Simulacion): string[] {
 
 const SIMS = Object.entries(CARGADORES).flatMap(([materia, sims]) => Object.keys(sims).map((sim) => [materia, sim] as const));
 
+/**
+ * Límite del barrido por materia. Econometría 1 corre Monte Carlo (cientos de réplicas) en cada
+ * cálculo: ~2 s en una máquina sola, el triple con la suite en paralelo.
+ */
+const TIEMPO_BARRIDO: Record<string, number> = { econometria1: 15000 };
+
 describe.each(SIMS)('%s/%s', (materia, sim) => {
   it('contrato de controles: estado por defecto en rango, sobre el paso y con opciones válidas', async () => {
     const d = await CARGADORES[materia][sim]();
@@ -162,7 +168,7 @@ describe.each(SIMS)('%s/%s', (materia, sim) => {
       }
     }
     expect([...new Set(fallas)].slice(0, 8)).toEqual([]);
-  });
+  }, TIEMPO_BARRIDO[materia] ?? 5000);
 
   it('ficha de Teoría por planteamiento: KaTeX válido, ejercicio con controles reales y calculable', async () => {
     const d = await CARGADORES[materia][sim]();

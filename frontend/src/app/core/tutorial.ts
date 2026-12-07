@@ -29,7 +29,7 @@ export const PASOS: Paso[] = [
     titulo: '¡Hola, soy UIFCITO!',
     texto:
       'Te doy la bienvenida a SimEc UNAL, el simulador económico de la Facultad de Ciencias Económicas, creado en la UIFCE. ' +
-      'Aquí los modelos de Fundamentos, Microeconomía 1, 2 y 3 y Macroeconomía 1 y 2 cobran vida: mueves un parámetro y ves ' +
+      'Aquí los modelos de Fundamentos, Microeconomía 1, 2 y 3, Macroeconomía 1, 2 y 3 y Econometría 1 cobran vida: mueves un parámetro y ves ' +
       'cómo cambian las curvas. ¿Te muestro cómo se usa? Es un recorrido de un minuto.',
     siguiente: 'Mostrarme cómo', saltar: 'Explorar por mi cuenta',
   },

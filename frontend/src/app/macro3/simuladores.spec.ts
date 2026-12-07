@@ -37,8 +37,10 @@ function combinaciones(d: SimuladorDef): Params[] {
 }
 
 describe('catálogo de Macro 3', () => {
-  it('Macro 3 es la última materia, con los 10 modelos de crecimiento en 4 pilares', () => {
-    expect(MATERIAS.map((m) => m.id).at(-1)).toBe('macro3');
+  it('Macro 3 sigue a Macro 2 (antes de Econometría 1), con los 10 modelos de crecimiento en 4 pilares', () => {
+    expect(MATERIAS.map((m) => m.id).indexOf('macro3')).toBe(
+      MATERIAS.map((m) => m.id).indexOf('macro2') + 1,
+    );
     expect(MACRO3.simuladores.map((s) => s.id).sort()).toEqual(
       [
         'solow',
